@@ -64,14 +64,18 @@ export default function TechSidebar({ selectedComponent, ticketData, onCloseComp
   const isCritical = healthScore < 55;
 
   // Identidad global del equipo (compatible con tickets nuevos y antiguos)
-  const rawTipo = String(specs.tipo_equipo || ticketData.tipo_equipo || 'desktop').toLowerCase();
+  const explicitTipo = String(specs.tipo_equipo || ticketData.tipo_equipo || '')
+    .trim()
+    .toLowerCase();
+  const rawTipo = explicitTipo || 'desktop';
   const isPhone = rawTipo === 'phone' || rawTipo === 'smartphone' || rawTipo === 'tablet' || rawTipo === 'mobile';
   const isLaptop =
     !isPhone &&
-    (rawTipo === 'laptop' ||
-      /laptop|lnvnb|loq|legion|tuf|victus|inspiron|thinkpad|macbook|7735hs|7435hs/i.test(
-        `${ticketData.placa_base || ''} ${ticketData.cpu || ''}`
-      ));
+    (explicitTipo === 'laptop' ||
+      (!explicitTipo &&
+        /laptop|notebook|lnvnb|thinkpad|ideapad|macbook|zenbook|vivobook|7735hs|7435hs/i.test(
+          `${ticketData.placa_base || ''} ${ticketData.cpu || ''}`
+        )));
   const tipoLabel = isPhone
     ? rawTipo === 'tablet'
       ? 'Tablet Android'

@@ -18,13 +18,17 @@ import {
 
 function classifyDevice(item) {
   const specs = item.specs_json || {};
-  const rawTipo = String(specs.tipo_equipo || '').toLowerCase();
-  if (rawTipo === 'phone' || rawTipo === 'smartphone' || rawTipo === 'tablet' || rawTipo === 'mobile') {
+  const explicitTipo = String(specs.tipo_equipo || item.tipo_equipo || '')
+    .trim()
+    .toLowerCase();
+  if (explicitTipo === 'phone' || explicitTipo === 'smartphone' || explicitTipo === 'tablet' || explicitTipo === 'mobile') {
     return 'phone';
   }
+  if (explicitTipo === 'desktop' || explicitTipo === 'laptop') {
+    return explicitTipo;
+  }
   if (
-    rawTipo === 'laptop' ||
-    /laptop|lnvnb|loq|legion|tuf|victus|inspiron|thinkpad|macbook|7735hs|7435hs/i.test(
+    /laptop|notebook|lnvnb|thinkpad|ideapad|macbook|zenbook|vivobook|7735hs|7435hs/i.test(
       `${item.placa_base || ''} ${item.cpu || ''}`
     )
   ) {
