@@ -35,6 +35,7 @@ import org.json.JSONException;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -125,6 +126,9 @@ public class MaintenancePlugin extends Plugin {
         File[] children = dir.listFiles();
         if (children == null) return 0L;
         for (File child : children) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && Files.isSymbolicLink(child.toPath())) {
+                continue;
+            }
             if (child.isDirectory()) {
                 freed += deleteDirContents(child);
                 child.delete();
@@ -141,6 +145,9 @@ public class MaintenancePlugin extends Plugin {
     private boolean isSafeUserDeletableFile(File file) {
         try {
             if (file == null || !file.exists() || !file.isFile()) return false;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && Files.isSymbolicLink(file.toPath())) {
+                return false;
+            }
             File extRoot = Environment.getExternalStorageDirectory();
             if (extRoot == null) return false;
 
@@ -611,7 +618,8 @@ public class MaintenancePlugin extends Plugin {
         int deletedCount = 0;
         long freedBytes = 0L;
 
-        for (int i = 0; i < paths.length(); i++) {
+        int maxBatch = Math.min(paths.length(), MAX_RETURNED_ITEMS);
+        for (int i = 0; i < maxBatch; i++) {
             try {
                 String rawPath = paths.getString(i);
                 if (rawPath == null || rawPath.trim().isEmpty() || rawPath.contains("..")) {
