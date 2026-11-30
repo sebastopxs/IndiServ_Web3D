@@ -496,6 +496,23 @@ export function cancelPendingSocialOAuth() {
   }
 }
 
+function generateOAuthState() {
+  const raw = new Uint8Array(18);
+  crypto.getRandomValues(raw);
+  return base64UrlEncodeBytes(raw);
+}
+
+function timingSafeStrEqual(a, b) {
+  const sa = String(a || '');
+  const sb = String(b || '');
+  if (!sa || sa.length !== sb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < sa.length; i++) {
+    diff |= sa.charCodeAt(i) ^ sb.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 export async function verifyDniPreOAuth(dni) {
   const cleanDni = String(dni || '').trim();
   if (!/^\d{8}$/.test(cleanDni)) {
@@ -514,41 +531,14 @@ export async function verifyDniPreOAuth(dni) {
   }
 
   try {
-    if (isVercelCookieMode()) {
-      const res = await callAuthOtp({ action: 'oauth_check_dni', dni: cleanDni });
-      if (res?.error_conexion) return { ok: false, error: res.error_conexion };
-      const existe = Boolean(res?.existe || res?.en_padron || res?.ya_registrado);
-      return existe
-        ? { ok: true, existe: true }
-        : { ok: false, existe: false, error: `El DNI ${cleanDni} no figura en la base de datos de Supabase.` };
-    }
-
-    const base = SUPABASE_URL.replace(/\/$/, '');
-    const resp = await fetch(`${base}/rest/v1/rpc/verificar_dni_pre_oauth`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-      },
-      body: JSON.stringify({ p_dni: cleanDni }),
-    });
-    if (!resp.ok) {
-      return {
-        ok: false,
-        error: 'No se pudo verificar el DNI en Supabase (verifique supabase_oauth_setup.sql).',
-      };
-    }
-    const data = await resp.json();
-    const existe = Boolean(data?.existe || data?.en_padron || data?.ya_registrado);
-    if (!existe) {
-      return {
-        ok: false,
-        existe: false,
-        error: `El DNI ${cleanDni} no figura en la base de datos de Supabase (padrón oficial).`,
-      };
-    }
-    return { ok: true, existe: true };
+    // Enrutar SIEMPRE por auth-otp (con rate-limit persistente en PostgreSQL y sin RPC anon)
+    const res = await callAuthOtp({ action: 'oauth_check_dni', dni: cleanDni });
+    if (res?.error_conexion) return { ok: false, error: res.error_conexion };
+    if (res?.ok === false && res?.error) return { ok: false, existe: false, error: res.error };
+    const existe = Boolean(res?.existe);
+    return existe
+      ? { ok: true, existe: true }
+      : { ok: false, existe: false, error: `El DNI ${cleanDni} no figura en la base de datos de Supabase.` };
   } catch (err) {
     return { ok: false, error: `Error de red verificando DNI: ${err?.message || 'Verifique internet'}` };
   }
@@ -589,12 +579,14 @@ export async function startSocialOAuthFlow(provider, dni) {
   if (!provChk.ok) return provChk;
 
   const { verifier, challenge } = await generatePkcePair();
+  const oauthState = generateOAuthState();
   const isAndroid = isNativeAndroidPlatform();
-  const redirectTo = isAndroid
+  const baseRedirect = isAndroid
     ? ANDROID_OAUTH_REDIRECT_URI
     : `${window.location.origin}${window.location.pathname}`;
+  const redirectTo = `${baseRedirect}?oauth_state=${encodeURIComponent(oauthState)}`;
 
-  savePendingOAuthState({ dni: String(dni).trim(), verifier, provider: prov });
+  savePendingOAuthState({ dni: String(dni).trim(), verifier, state: oauthState, provider: prov });
 
   const params = new URLSearchParams({
     provider: prov,
@@ -646,10 +638,11 @@ export async function completeSocialOAuthCallback(rawCallbackUrl, explicitDni = 
 
   const err = qsParams.get('error') || hashParams.get('error') || '';
   const errDesc = qsParams.get('error_description') || hashParams.get('error_description') || '';
-  const code = qsParams.get('code') || hashParams.get('code') || '';
-  let accessToken = qsParams.get('access_token') || hashParams.get('access_token') || '';
+  const code = qsParams.get('code') || '';
+  const incomingState = qsParams.get('oauth_state') || '';
+  const hasForbiddenImplicit = Boolean(qsParams.get('access_token') || hashParams.get('access_token'));
 
-  if (!err && !code && !accessToken) {
+  if (!err && !code && !hasForbiddenImplicit) {
     return null;
   }
 
@@ -657,44 +650,48 @@ export async function completeSocialOAuthCallback(rawCallbackUrl, explicitDni = 
     window.history.replaceState(null, '', window.location.pathname);
   }
 
+  if (hasForbiddenImplicit && !code) {
+    cancelPendingSocialOAuth();
+    return {
+      ok: false,
+      error: 'Flujo OAuth Implicit rechazado por seguridad. Inicie sesión nuevamente con PKCE.',
+    };
+  }
+
   if (err) {
     cancelPendingSocialOAuth();
     return { ok: false, error: errDesc || err || 'Autorización OAuth cancelada.' };
   }
 
+  const verifier = String(pending?.verifier || '').trim();
+  const expectedState = String(pending?.state || '').trim();
+  if (!verifier || !expectedState) {
+    cancelPendingSocialOAuth();
+    return { ok: false, error: 'La sesión OAuth PKCE expiró o es inválida. Inicie nuevamente con su DNI.' };
+  }
+  if (incomingState && !timingSafeStrEqual(incomingState, expectedState)) {
+    cancelPendingSocialOAuth();
+    return { ok: false, error: 'Estado OAuth (anti-CSRF) inválido. Solicitud bloqueada.' };
+  }
+
   const base = SUPABASE_URL.replace(/\/$/, '');
-  let userObj = null;
 
   try {
-    if (code) {
-      const verifier = String(pending?.verifier || '').trim();
-      if (!verifier) {
-        cancelPendingSocialOAuth();
-        return { ok: false, error: 'La sesión PKCE expiró. Inicie nuevamente con su DNI.' };
-      }
-      const tokResp = await fetch(`${base}/auth/v1/token?grant_type=pkce`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY },
-        body: JSON.stringify({ auth_code: code, code_verifier: verifier }),
-      });
-      const tokJson = await tokResp.json().catch(() => ({}));
-      if (!tokResp.ok || !tokJson?.access_token) {
-        cancelPendingSocialOAuth();
-        return {
-          ok: false,
-          error: tokJson?.msg || tokJson?.error_description || 'No se pudo canjear el código OAuth.',
-        };
-      }
-      accessToken = String(tokJson.access_token);
-      userObj = tokJson.user || null;
+    const tokResp = await fetch(`${base}/auth/v1/token?grant_type=pkce`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY },
+      body: JSON.stringify({ auth_code: code, code_verifier: verifier }),
+    });
+    const tokJson = await tokResp.json().catch(() => ({}));
+    if (!tokResp.ok || !tokJson?.access_token) {
+      cancelPendingSocialOAuth();
+      return {
+        ok: false,
+        error: tokJson?.msg || tokJson?.error_description || 'No se pudo canjear el código OAuth.',
+      };
     }
-
-    if (!userObj && accessToken) {
-      const uResp = await fetch(`${base}/auth/v1/user`, {
-        headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${accessToken}` },
-      });
-      if (uResp.ok) userObj = await uResp.json();
-    }
+    const accessToken = String(tokJson.access_token);
+    const userObj = tokJson.user || null;
 
     const meta = userObj?.user_metadata || {};
     const email = String(userObj?.email || meta.email || '').trim().toLowerCase();
@@ -707,41 +704,23 @@ export async function completeSocialOAuthCallback(rawCallbackUrl, explicitDni = 
     const dniToSync = String(explicitDni || pending?.dni || '').trim();
     const dev = await getDeviceFingerprint();
 
-    let syncData;
-    if (isVercelCookieMode()) {
-      syncData = await callAuthOtp({
-        action: 'oauth_sync',
-        oauth_access_token: accessToken,
-        p_dni: dniToSync || null,
-        p_nickname: nickname,
-        p_device_hash: dev.deviceHash,
-        p_device_label: dev.deviceLabel,
-      });
-    } else {
-      const syncResp = await fetch(`${base}/rest/v1/rpc/oauth_sync_operador`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({
-          p_dni: dniToSync || null,
-          p_nickname: nickname,
-          p_device_hash: dev.deviceHash,
-          p_device_label: dev.deviceLabel,
-        }),
-      });
-      syncData = await syncResp.json().catch(() => ({ ok: false, error: `HTTP ${syncResp.status}` }));
-    }
+    // Sincronizar SIEMPRE vía auth-otp (en Web pasa por /api/auth-proxy con cookie HttpOnly; en Android directo a auth-otp)
+    const syncData = await callAuthOtp({
+      action: 'oauth_sync',
+      oauth_access_token: accessToken,
+      dni: dniToSync || '',
+      nickname,
+      device_hash: dev.deviceHash,
+      device_label: dev.deviceLabel,
+      plataforma: dev.plataforma,
+    });
 
     cancelPendingSocialOAuth();
 
-    if (syncData?.ok && syncData?.status === 'needs_dni') {
+    if (syncData?.ok && (syncData?.status === 'needs_dni' || syncData?.requires_dni)) {
       return {
         ok: true,
         needsDni: true,
-        oauthAccessToken: accessToken,
         correo: email,
         nickname,
         provider: pending?.provider || 'google',

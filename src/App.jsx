@@ -234,7 +234,7 @@ export default function App() {
   const hasWebOAuthCallback = useMemo(() => {
     try {
       const qs = new URLSearchParams(window.location.search);
-      return Boolean(qs.get('code') || qs.get('error') || window.location.hash.includes('access_token='));
+      return Boolean(qs.get('code') || qs.get('error'));
     } catch {
       return false;
     }
@@ -260,6 +260,11 @@ export default function App() {
         setAuthNotice('');
         setRestoringSession(false);
         return true;
+      }
+      if (out.ok && out.needsDni) {
+        setGuestUnlocked(false);
+        setAuthNotice('Ingrese su DNI de 8 dígitos arriba antes de continuar con Google o GitHub.');
+        return false;
       }
       if (!out.ok && out.error) {
         setGuestUnlocked(false);

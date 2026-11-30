@@ -132,6 +132,8 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
       if (out?.ok && out.authenticated && out.user) {
         resetLoginRateLimit();
         onAuthenticated(out.user);
+      } else if (out?.ok && out.needsDni) {
+        setError('Ingrese primero su DNI de 8 dígitos arriba para vincular su cuenta social.');
       } else if (out && !out.ok && out.error) {
         setError(out.error);
       }
@@ -148,6 +150,8 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
       if (out?.ok && out.authenticated && out.user) {
         resetLoginRateLimit();
         onAuthenticated(out.user);
+      } else if (out?.ok && out.needsDni) {
+        setError('Ingrese primero su DNI de 8 dígitos arriba para vincular su cuenta social.');
       } else if (out && !out.ok && out.error) {
         setError(out.error);
       }

@@ -23,6 +23,40 @@ const RESET_WINDOW_MS = 3_600_000;
 const RESET_MAX_HITS = 6;
 const PUB_TKT_MAX_HITS = 15;
 const HONEY_MAX_HITS = 5;
+const OAUTH_DNI_MAX_HITS = 8;
+
+const ALLOWED_ACTIONS = new Set([
+  'login_init',
+  'login_verify_otp',
+  'register_init',
+  'register_verify',
+  'session_validate',
+  'session_logout',
+  'profile_get',
+  'profile_update_avatar',
+  'devices_list',
+  'device_revoke',
+  'password_change_init',
+  'password_change_verify',
+  'password_reset_init',
+  'password_reset_verify',
+  'account_delete_init',
+  'account_delete_verify',
+  'tickets_upsert',
+  'tickets_list',
+  'ticket_get_public',
+  'ticket_rotate_share_token',
+  'suggestion_save',
+  'honeytokens_list',
+  'honey_alert',
+  'biometric_enroll',
+  'biometric_login',
+  'oauth_check_dni',
+  'oauth_sync',
+  'oauth_login',
+  'oauth_register_dni',
+  'ai_audit',
+]);
 // Guardia rápida por visitante en borde respaldada por rate_limits persistente en PostgreSQL (Supabase auth-otp)
 const visitorHits = new Map();
 
@@ -93,6 +127,9 @@ function checkVisitorRateLimit(ip, action) {
   if (action === 'honey_alert') {
     return consumeBucket(`honey:${ip}`, VISITOR_WINDOW_MS, HONEY_MAX_HITS);
   }
+  if (action === 'oauth_check_dni') {
+    return consumeBucket(`oauth_dni:${ip}`, VISITOR_WINDOW_MS, OAUTH_DNI_MAX_HITS);
+  }
   return true;
 }
 
@@ -137,6 +174,10 @@ export default async function handler(req, res) {
 
   const visitorIp = getVisitorIp(req);
   const action = String(payload.action || '').trim();
+  if (!ALLOWED_ACTIONS.has(action)) {
+    res.status(400).json({ ok: false, error: 'Acción no permitida.' });
+    return;
+  }
   if (!checkVisitorRateLimit(visitorIp, action)) {
     res.status(429).json({ ok: false, error: 'Demasiadas solicitudes desde tu conexión. Espera 60 s.' });
     return;
@@ -154,8 +195,9 @@ export default async function handler(req, res) {
   }
 
   const baseSupabase = SUPABASE_URL.replace(/\/$/, '');
-  let upstreamUrl = `${baseSupabase}/functions/v1/${action === 'ai_audit' ? 'analizar-dispositivo-ia' : 'auth-otp'}`;
-  let upstreamBody = outbound;
+  const targetFn = action === 'ai_audit' ? 'analizar-dispositivo-ia' : 'auth-otp';
+  const upstreamUrl = `${baseSupabase}/functions/v1/${targetFn}`;
+  const upstreamBody = outbound;
   const upstreamHeaders = {
     'Content-Type': 'application/json',
     apikey: SUPABASE_ANON_KEY,
@@ -163,24 +205,7 @@ export default async function handler(req, res) {
     Origin: origin,
   };
 
-  if (action === 'oauth_check_dni') {
-    upstreamUrl = `${baseSupabase}/rest/v1/rpc/verificar_dni_pre_oauth`;
-    upstreamBody = { p_dni: String(outbound.dni || '').trim() };
-  } else if (action === 'oauth_sync') {
-    const oauthTok = String(outbound.oauth_access_token || '').trim();
-    if (!oauthTok) {
-      res.status(400).json({ ok: false, error: 'Token OAuth requerido.' });
-      return;
-    }
-    upstreamUrl = `${baseSupabase}/rest/v1/rpc/oauth_sync_operador`;
-    upstreamHeaders.Authorization = `Bearer ${oauthTok}`;
-    upstreamBody = {
-      p_dni: outbound.p_dni ? String(outbound.p_dni).trim() : null,
-      p_nickname: outbound.p_nickname ? String(outbound.p_nickname).trim() : null,
-      p_device_hash: outbound.p_device_hash ? String(outbound.p_device_hash).trim() : null,
-      p_device_label: outbound.p_device_label ? String(outbound.p_device_label).trim() : null,
-    };
-  } else if (PROXY_SECRET.length >= 16 && visitorIp !== 'visitor') {
+  if (PROXY_SECRET.length >= 16 && visitorIp !== 'visitor') {
     // Reenviar la IP real verificada del visitante autenticado por secreto compartido Vercel <-> Supabase
     upstreamHeaders['x-proxy-secret'] = PROXY_SECRET;
     upstreamHeaders['x-indiserv-client-ip'] = visitorIp;

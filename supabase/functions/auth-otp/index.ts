@@ -1164,6 +1164,264 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    // -------------------------------------------------------------------------
+    // 2H. OAUTH 2.0 SOCIAL (GOOGLE / GITHUB) — CENTRALIZADO CON RATE-LIMIT Y RBAC
+    // -------------------------------------------------------------------------
+    if (action === "oauth_check_dni") {
+      const { data: rlIp } = await admin.rpc("consumir_rate_limit", {
+        p_key: `oauth_dni_ip:${ip}`,
+        p_window_sec: 60,
+        p_max_hits: 8,
+      });
+      if (rlIp && rlIp.allowed === false) {
+        return json(
+          { ok: false, error: `Demasiadas verificaciones de DNI. Espere ${rlIp.wait_sec || 60} s.` },
+          429
+        );
+      }
+
+      const dni = String(body?.dni || "").trim();
+      if (!/^\d{8}$/.test(dni)) {
+        return json({ ok: false, existe: false, error: "El DNI debe contener exactamente 8 dígitos numéricos." }, 400);
+      }
+
+      const { data: rlDni } = await admin.rpc("consumir_rate_limit", {
+        p_key: `oauth_dni_val:${dni}`,
+        p_window_sec: 300,
+        p_max_hits: 6,
+      });
+      if (rlDni && rlDni.allowed === false) {
+        return json(
+          { ok: false, error: `Demasiadas consultas para este DNI. Espere ${rlDni.wait_sec || 60} s.` },
+          429
+        );
+      }
+
+      if (isHoney(dni, "")) {
+        await logHoneyAlert(admin, "CREDENCIAL_SENUELO_PRE_OAUTH_EDGE", `DNI='${dni}'`, ip);
+        return json({ ok: true, existe: false });
+      }
+
+      const { data: padron } = await admin.rpc("verificar_padron_dni", { p_dni: dni });
+      const existe = Boolean(padron?.existe || padron?.ya_registrado);
+      // Respuesta mínima sin exponer si ya tiene cuenta para evitar oráculo de enumeración
+      return json({ ok: true, existe });
+    }
+
+    if (action === "oauth_login" || action === "oauth_register_dni" || action === "oauth_sync") {
+      const { data: rlOauthIp } = await admin.rpc("consumir_rate_limit", {
+        p_key: `oauth_sync_ip:${ip}`,
+        p_window_sec: 60,
+        p_max_hits: 12,
+      });
+      if (rlOauthIp && rlOauthIp.allowed === false) {
+        return json(
+          { ok: false, error: `Demasiados intentos OAuth. Espere ${rlOauthIp.wait_sec || 60} s.` },
+          429
+        );
+      }
+
+      const oauthToken = String(body?.oauth_access_token || "").trim();
+      const rawDni = String(body?.dni ?? body?.p_dni ?? "").trim();
+      const rawNick = String(body?.nickname ?? body?.p_nickname ?? "").trim().slice(0, 40);
+      const deviceHash = String(body?.device_hash ?? body?.p_device_hash ?? "").trim();
+      const deviceLabel = String(body?.device_label ?? body?.p_device_label ?? "Dispositivo OAuth").trim().slice(0, 80);
+      const platRaw = String(body?.plataforma || "desktop").trim().toLowerCase();
+      const plataforma = platRaw === "android" || platRaw === "web" || platRaw === "desktop" ? platRaw : "desktop";
+
+      if (oauthToken.length < 20 || !isValidDeviceHash(deviceHash)) {
+        return json({ ok: false, error: "Token OAuth o huella de dispositivo inválidos." }, 400);
+      }
+
+      // Verificar criptográficamente el JWT de Google/GitHub contra Supabase Auth
+      const { data: authData, error: authErr } = await admin.auth.getUser(oauthToken);
+      const authUser = authData?.user;
+      if (authErr || !authUser) {
+        return json({ ok: false, error: "Sesión OAuth inválida o expirada. Inicie sesión nuevamente." }, 401);
+      }
+
+      const provider = String(
+        authUser.app_metadata?.provider ||
+          (Array.isArray(authUser.identities) && authUser.identities[0]?.provider) ||
+          ""
+      )
+        .trim()
+        .toLowerCase();
+      if (provider !== "google" && provider !== "github") {
+        return json({ ok: false, error: "Proveedor OAuth no autorizado." }, 403);
+      }
+
+      const verifiedEmail = String(authUser.email || "").trim().toLowerCase();
+      const emailConfirmed = Boolean(
+        authUser.email_confirmed_at ||
+          authUser.confirmed_at ||
+          authUser.user_metadata?.email_verified === true
+      );
+      if (!verifiedEmail || !verifiedEmail.includes("@") || !emailConfirmed) {
+        return json(
+          { ok: false, error: "Su cuenta social debe tener un correo electrónico verificado." },
+          403
+        );
+      }
+
+      if (isHoney(rawDni, verifiedEmail)) {
+        await logHoneyAlert(
+          admin,
+          "CREDENCIAL_SENUELO_OAUTH_EDGE",
+          `OAuth (${provider}) DNI='${rawDni}' correo='${verifiedEmail}'`,
+          ip
+        );
+        return json({ ok: false, error: "Cuenta no autorizada en el sistema." }, 403);
+      }
+
+      const cleanNick = rawNick || verifiedEmail.split("@")[0].slice(0, 40) || "Operador";
+      // deno-lint-ignore no-explicit-any
+      let userRow: any = null;
+
+      if (rawDni) {
+        if (!/^\d{8}$/.test(rawDni)) {
+          return json({ ok: false, error: "El DNI debe contener exactamente 8 dígitos numéricos." }, 400);
+        }
+        const { data: rlOauthDni } = await admin.rpc("consumir_rate_limit", {
+          p_key: `oauth_sync_dni:${rawDni}`,
+          p_window_sec: 300,
+          p_max_hits: 8,
+        });
+        if (rlOauthDni && rlOauthDni.allowed === false) {
+          return json(
+            { ok: false, error: `Demasiados intentos para este DNI. Espere ${rlOauthDni.wait_sec || 60} s.` },
+            429
+          );
+        }
+
+        const { data: existingDni } = await admin
+          .from("usuarios_app")
+          .select("dni, correo, nickname, avatar_data, rol")
+          .eq("dni", rawDni)
+          .maybeSingle();
+
+        if (existingDni) {
+          const existingMail = String(existingDni.correo || "").trim().toLowerCase();
+          if (!existingMail || existingMail !== verifiedEmail) {
+            return json(
+              { ok: false, error: "El correo de Google/GitHub no coincide con el correo registrado para este DNI." },
+              403
+            );
+          }
+          if (!String(existingDni.nickname || "").trim()) {
+            await admin.from("usuarios_app").update({ nickname: cleanNick }).eq("dni", rawDni);
+            existingDni.nickname = cleanNick;
+          }
+          userRow = existingDni;
+        } else {
+          const { data: padron } = await admin.rpc("verificar_padron_dni", { p_dni: rawDni });
+          if (!padron?.existe) {
+            return json(
+              { ok: false, error: "El DNI ingresado no figura en el padrón oficial autorizado." },
+              403
+            );
+          }
+          const { data: otherMail } = await admin
+            .from("usuarios_app")
+            .select("dni")
+            .ilike("correo", verifiedEmail)
+            .maybeSingle();
+          if (otherMail) {
+            return json(
+              { ok: false, error: "Este correo social ya se encuentra vinculado a otro DNI en el sistema." },
+              409
+            );
+          }
+
+          const randBytes = new Uint8Array(24);
+          crypto.getRandomValues(randBytes);
+          const oauthPlaceholder = `!oauth_only$${Array.from(randBytes, (b) => b.toString(16).padStart(2, "0")).join("")}`;
+
+          const { data: inserted, error: insErr } = await admin
+            .from("usuarios_app")
+            .insert({
+              dni: rawDni,
+              nickname: cleanNick,
+              correo: verifiedEmail,
+              password_hash: oauthPlaceholder,
+            })
+            .select("dni, correo, nickname, avatar_data, rol")
+            .maybeSingle();
+
+          if (insErr || !inserted) {
+            return json({ ok: false, error: "No se pudo vincular la cuenta social con el DNI." }, 409);
+          }
+          userRow = inserted;
+
+          await sendBrevoSecurityNotice({
+            toEmail: verifiedEmail,
+            titulo: `Cuenta vinculada con ${provider === "google" ? "Google" : "GitHub"}`,
+            detalle: `Se vinculó tu acceso OAuth (${provider}) al DNI <strong>${rawDni}</strong> desde <strong>${deviceLabel.replace(/[<>&]/g, "")}</strong>. Si no reconoces esta actividad, contacta al administrador de seguridad.`,
+            accent: "#22d3ee",
+          });
+        }
+      } else {
+        const { data: byMail } = await admin
+          .from("usuarios_app")
+          .select("dni, correo, nickname, avatar_data, rol")
+          .ilike("correo", verifiedEmail)
+          .maybeSingle();
+
+        if (!byMail) {
+          return json({
+            ok: true,
+            status: "needs_dni",
+            requires_dni: true,
+            correo: verifiedEmail,
+          });
+        }
+        userRow = byMail;
+      }
+
+      const finalDni = String(userRow.dni || "").trim();
+      const finalRol =
+        String(userRow.rol || "operator").trim().toLowerCase() === "admin" || getEnvAdminDnis().has(finalDni)
+          ? "admin"
+          : "operator";
+
+      await admin.from("dispositivos_confiables").upsert(
+        {
+          dni: finalDni,
+          device_hash: deviceHash,
+          device_label: deviceLabel,
+          plataforma,
+          revocado: false,
+          ultimo_uso: new Date().toISOString(),
+        },
+        { onConflict: "dni,device_hash" }
+      );
+
+      const sessionToken = generateSessionToken256();
+      const tokenHash = await sha256Hex(sessionToken);
+      const { data: sess, error: sessErr } = await admin.rpc("emitir_sesion_15m", {
+        p_dni: finalDni,
+        p_device_hash: deviceHash,
+        p_token_hash: tokenHash,
+      });
+      if (sessErr || !sess?.ok) {
+        return json({ ok: false, error: "No se pudo emitir la sesión segura." }, 500);
+      }
+
+      return json({
+        ok: true,
+        status: "authenticated",
+        session_token: sessionToken,
+        expires_at: sess?.expira_en,
+        user: {
+          dni: finalDni,
+          correo: String(userRow.correo || verifiedEmail).trim(),
+          nickname: String(userRow.nickname || cleanNick).trim() || "Operador",
+          avatar_data: userRow.avatar_data || null,
+          rol: finalRol,
+        },
+      });
+    }
+
     if (!otpPepper || otpPepper.length < 16) {
       return json(
         { ok: false, error: "Secreto OTP_PEPPER no configurado en Supabase Secrets." },
