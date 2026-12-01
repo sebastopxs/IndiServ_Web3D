@@ -12,13 +12,14 @@ import {
   Ticket as TicketIcon,
   CheckCircle2,
   AlertCircle,
-  Lock,
   Eye,
   Copy,
   Check,
   ExternalLink,
   Crown,
   ShieldCheck,
+  CreditCard,
+  RefreshCw,
 } from 'lucide-react';
 import { callAuthOtp, loadSessionToken } from '../utils/security';
 import {
@@ -61,6 +62,8 @@ export default function ProfileCosmeticsStore({
   const [ownedIds, setOwnedIds] = useState(() => new Set(Array.isArray(user?.owned_items) ? user.owned_items : []));
   const [storeLoading, setStoreLoading] = useState(false);
   const [equipBusyId, setEquipBusyId] = useState('');
+  const [buyBusyId, setBuyBusyId] = useState('');
+  const [pendingCheckout, setPendingCheckout] = useState(null);
   const [storeMsg, setStoreMsg] = useState({ type: '', text: '' });
   const [previewState, setPreviewState] = useState(null);
 
@@ -143,6 +146,81 @@ export default function ProfileCosmeticsStore({
       });
     }
   }, [activeSubTab, catalog.length, loadStoreCatalog]);
+
+  useEffect(() => {
+    try {
+      const qs = new URLSearchParams(window.location.search);
+      const pago = qs.get('pago');
+      if (!pago) return;
+      queueMicrotask(() => {
+        setActiveSubTab('store');
+        loadStoreCatalog();
+        if (pago === 'ok') {
+          setStoreMsg({
+            type: 'ok',
+            text: '¡Pago confirmado! Tu artículo se está acreditando automáticamente en tu inventario.',
+          });
+        } else if (pago === 'pendiente') {
+          setStoreMsg({
+            type: 'ok',
+            text: 'Pago en proceso. Apenas Mercado Pago lo apruebe, aparecerá automáticamente en tu vestidor.',
+          });
+        } else {
+          setStoreMsg({
+            type: 'err',
+            text: 'El pago no se completó o fue cancelado. Puedes intentarlo nuevamente cuando gustes.',
+          });
+        }
+      });
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete('pago');
+      cleanUrl.searchParams.delete('item');
+      window.history.replaceState({}, '', cleanUrl.toString());
+    } catch {
+      // noop
+    }
+  }, [loadStoreCatalog]);
+
+  const handleBuyItem = async (item) => {
+    const saved = loadSessionToken();
+    if (!saved) {
+      onSessionExpired?.();
+      return;
+    }
+    setBuyBusyId(item.item_id);
+    setStoreMsg({ type: '', text: '' });
+    try {
+      const res = await callAuthOtp({
+        action: 'store_create_checkout',
+        session_token: saved.token,
+        device_hash: saved.deviceHash,
+        item_id: item.item_id,
+      });
+      if (res?.session_expired) {
+        onSessionExpired?.();
+        return;
+      }
+      if (res?.ok && res?.checkout_url) {
+        const label = res.nombre || item.nombre || item.name || item.item_id;
+        setPendingCheckout({
+          itemName: label,
+          url: res.checkout_url,
+          sandbox: Boolean(res.sandbox),
+        });
+        const popup = window.open(res.checkout_url, '_blank', 'noopener,noreferrer');
+        if (!popup) {
+          window.location.href = res.checkout_url;
+        }
+      } else {
+        setStoreMsg({
+          type: 'err',
+          text: res?.error || res?.error_conexion || 'No se pudo iniciar el pago en Mercado Pago.',
+        });
+      }
+    } finally {
+      setBuyBusyId('');
+    }
+  };
 
   const applyPreview = (patch) => {
     setPreviewState((prev) => {
@@ -562,6 +640,40 @@ export default function ProfileCosmeticsStore({
             )}
           </div>
 
+          {pendingCheckout && (
+            <div className="bg-cyan-500/10 border border-cyan-400/40 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="space-y-0.5 min-w-0">
+                <p className="text-xs font-semibold text-cyan-200">
+                  Pago abierto en Mercado Pago{pendingCheckout.sandbox ? ' (Sandbox)' : ''}: {pendingCheckout.itemName}
+                </p>
+                <p className="text-[11px] text-slate-300">
+                  Paga con Tarjeta o Yape en la pestaña abierta. Al terminar, presiona Verificar Compra para equiparlo al instante.
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <a
+                  href={pendingCheckout.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-2.5 py-1.5 rounded-lg bg-[#161f32] hover:bg-slate-800 text-cyan-200 border border-slate-700 text-[11px] font-semibold inline-flex items-center gap-1"
+                >
+                  <ExternalLink className="w-3 h-3" /> Abrir pago
+                </a>
+                <button
+                  type="button"
+                  disabled={storeLoading}
+                  onClick={() => {
+                    loadStoreCatalog();
+                    setPendingCheckout(null);
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#03160f] text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3 h-3 ${storeLoading ? 'animate-spin' : ''}`} /> Verificar Compra
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Categorías */}
           <div className="flex flex-wrap gap-1.5">
             {STORE_CATEGORIES.map((cat) => (
@@ -656,10 +768,11 @@ export default function ProfileCosmeticsStore({
                           ) : (
                             <button
                               type="button"
-                              onClick={() => setActiveSubTab('voucher')}
-                              className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 text-[11px] font-semibold inline-flex items-center gap-1"
+                              disabled={buyBusyId === item.item_id}
+                              onClick={() => handleBuyItem(item)}
+                              className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#1c1303] text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-50"
                             >
-                              <Lock className="w-3 h-3" /> Adquirir / Canjear
+                              <CreditCard className="w-3 h-3" /> {buyBusyId === item.item_id ? 'Abriendo…' : 'Comprar'}
                             </button>
                           )
                         ) : isOwned ? (
@@ -678,10 +791,11 @@ export default function ProfileCosmeticsStore({
                         ) : (
                           <button
                             type="button"
-                            onClick={() => setActiveSubTab('voucher')}
-                            className="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/35 text-[11px] font-semibold inline-flex items-center gap-1"
+                            disabled={buyBusyId === item.item_id}
+                            onClick={() => handleBuyItem(item)}
+                            className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#1c1303] text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-50"
                           >
-                            <Lock className="w-3 h-3" /> Desbloquear
+                            <CreditCard className="w-3 h-3" /> {buyBusyId === item.item_id ? 'Abriendo…' : 'Comprar'}
                           </button>
                         )}
                       </div>

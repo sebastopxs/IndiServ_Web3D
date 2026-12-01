@@ -132,13 +132,56 @@ Deno.serve(async (req: Request) => {
   }
 
   // Normalizar metadatos de pago (dni, item_id, external_payment_id, amount_cents, currency)
-  const obj = evt?.data?.object || evt?.data || evt || {};
-  const meta = obj?.metadata || evt?.metadata || {};
-  const dni = String(meta?.dni || "").trim();
-  const itemId = String(meta?.item_id || "").trim();
-  const externalId = String(obj?.id || evt?.id || "").trim();
-  const amountCents = Number(obj?.amount_total ?? obj?.amount ?? 0);
-  const currency = String(obj?.currency || "PEN").toUpperCase().slice(0, 8);
+  let dni = "";
+  let itemId = "";
+  let externalId = "";
+  let amountCents = 0;
+  let currency = "PEN";
+
+  if (provider === "mercadopago") {
+    const mpToken = (Deno.env.get("MERCADOPAGO_ACCESS_TOKEN") || "").trim();
+    const mpPaymentId = String(url.searchParams.get("data.id") || evt?.data?.id || evt?.id || "").trim();
+    if (!mpToken || !/^\d{4,24}$/.test(mpPaymentId)) {
+      return new Response(JSON.stringify({ ok: true, ignored: true }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    // Consultar directamente la API oficial de Mercado Pago para confirmar estado 'approved' y monto real
+    const mpResp = await fetch(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(mpPaymentId)}`, {
+      headers: { Authorization: `Bearer ${mpToken}` },
+    });
+    if (!mpResp.ok) {
+      return new Response(JSON.stringify({ ok: false, error: "No se pudo verificar el pago en Mercado Pago." }), {
+        status: 502,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    const mpPay = await mpResp.json().catch(() => null);
+    if (!mpPay || String(mpPay.status || "").toLowerCase() !== "approved") {
+      return new Response(JSON.stringify({ ok: true, ignored: true, status: mpPay?.status || "unknown" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    const extRef = String(mpPay.external_reference || "");
+    const [refDni, refItem] = extRef.includes(":") ? extRef.split(":", 2) : ["", ""];
+    dni = String(mpPay?.metadata?.dni || refDni || "").trim();
+    itemId = String(mpPay?.metadata?.item_id || refItem || "").trim();
+    externalId = String(mpPay.id || mpPaymentId).trim();
+    amountCents = Math.round(Number(mpPay.transaction_amount || 0) * 100);
+    currency = String(mpPay.currency_id || "PEN").toUpperCase().slice(0, 8);
+  } else {
+    const obj = evt?.data?.object || evt?.data || evt || {};
+    const meta = obj?.metadata || evt?.metadata || {};
+    dni = String(meta?.dni || "").trim();
+    itemId = String(meta?.item_id || "").trim();
+    externalId = String(obj?.id || evt?.id || "").trim();
+    amountCents = Number(obj?.amount_total ?? obj?.amount ?? 0);
+    currency = String(obj?.currency || "PEN").toUpperCase().slice(0, 8);
+  }
 
   if (!/^\d{8}$/.test(dni) || !itemId || !externalId || !Number.isFinite(amountCents) || amountCents <= 0) {
     return new Response(JSON.stringify({ ok: true, ignored: true }), {

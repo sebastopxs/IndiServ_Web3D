@@ -331,7 +331,14 @@ export default function App() {
     };
   }, [hasWebOAuthCallback]);
 
-  const [activeTab, setActiveTab] = useState(isNativeApp && !initialTicketParam ? 'scanner' : '3d');
+  const [activeTab, setActiveTab] = useState(() => {
+    try {
+      if (new URLSearchParams(window.location.search).get('pago')) return 'account';
+    } catch {
+      // noop
+    }
+    return isNativeApp && !initialTicketParam ? 'scanner' : '3d';
+  });
   const [tabHistory, setTabHistory] = useState([]);
   const [mobileDeviceInfo, setMobileDeviceInfo] = useState(null);
 

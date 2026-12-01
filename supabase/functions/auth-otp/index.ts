@@ -1046,6 +1046,133 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    if (action === "store_create_checkout") {
+      const sess = await requireActiveSession(admin, body);
+      if (!sess.ok) {
+        return json({ ok: false, session_expired: true, error: "Sesión expirada. Vuelva a iniciar sesión." }, 401);
+      }
+      const { data: rlPay } = await admin.rpc("consumir_rate_limit", {
+        p_key: `checkout:${sess.dni}`,
+        p_window_sec: 600,
+        p_max_hits: 10,
+      });
+      if (rlPay && rlPay.allowed === false) {
+        return json({ ok: false, error: `Demasiados intentos de pago. Espera ${rlPay.wait_sec || 60} s.` }, 429);
+      }
+
+      const mpToken = (Deno.env.get("MERCADOPAGO_ACCESS_TOKEN") || "").trim();
+      if (!mpToken) {
+        return json(
+          {
+            ok: false,
+            gateway_unconfigured: true,
+            error: "Pagos automáticos aún no activados: falta configurar MERCADOPAGO_ACCESS_TOKEN en Supabase Secrets.",
+          },
+          503
+        );
+      }
+
+      const itemId = String(body?.item_id || "").trim();
+      if (!/^[a-z0-9_]{3,60}$/.test(itemId)) {
+        return json({ ok: false, error: "Artículo inválido." }, 400);
+      }
+
+      const { data: itemRow, error: itemErr } = await admin
+        .from("cosmetic_catalog")
+        .select("item_id, category, nombre, descripcion, price_cents, currency, active")
+        .eq("item_id", itemId)
+        .eq("active", true)
+        .maybeSingle();
+
+      if (itemErr || !itemRow || Number(itemRow.price_cents || 0) <= 0) {
+        return json({ ok: false, error: "Artículo no disponible para compra." }, 404);
+      }
+
+      const { data: alreadyOwned } = await admin
+        .from("user_entitlements")
+        .select("item_id")
+        .eq("dni", sess.dni)
+        .eq("item_id", itemId)
+        .maybeSingle();
+
+      if (alreadyOwned) {
+        return json({ ok: false, already_owned: true, error: "Ya posees este artículo en tu inventario." }, 409);
+      }
+
+      const appBaseUrl = (Deno.env.get("APP_PUBLIC_URL") || "https://indiserv-web3d.vercel.app").replace(/\/$/, "");
+      const webhookUrl = `${supabaseUrl.replace(/\/$/, "")}/functions/v1/payment-webhook?provider=mercadopago`;
+      const unitPrice = Number((Number(itemRow.price_cents) / 100).toFixed(2));
+      const currencyId = String(itemRow.currency || "PEN").toUpperCase();
+
+      const prefPayload = {
+        items: [
+          {
+            id: itemRow.item_id,
+            title: `IndiServ Analytica — ${itemRow.nombre}`,
+            description: String(itemRow.descripcion || "").slice(0, 200),
+            quantity: 1,
+            currency_id: currencyId,
+            unit_price: unitPrice,
+          },
+        ],
+        payer: {
+          email: sess.correo,
+        },
+        external_reference: `${sess.dni}:${itemRow.item_id}`,
+        metadata: {
+          dni: sess.dni,
+          item_id: itemRow.item_id,
+        },
+        notification_url: webhookUrl,
+        back_urls: {
+          success: `${appBaseUrl}/?pago=ok&item=${encodeURIComponent(itemRow.item_id)}`,
+          failure: `${appBaseUrl}/?pago=error&item=${encodeURIComponent(itemRow.item_id)}`,
+          pending: `${appBaseUrl}/?pago=pendiente&item=${encodeURIComponent(itemRow.item_id)}`,
+        },
+        auto_return: "approved",
+        statement_descriptor: "INDISERV",
+      };
+
+      let mpResp: Response;
+      try {
+        mpResp = await fetch("https://api.mercadopago.com/checkout/preferences", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${mpToken}`,
+          },
+          body: JSON.stringify(prefPayload),
+        });
+      } catch {
+        return json({ ok: false, error: "No se pudo conectar con Mercado Pago. Intente nuevamente." }, 502);
+      }
+
+      const mpData = await mpResp.json().catch(() => null);
+      const isSandbox = Deno.env.get("MERCADOPAGO_SANDBOX") === "true" || mpToken.startsWith("TEST-");
+      const checkoutUrl = isSandbox
+        ? String(mpData?.sandbox_init_point || mpData?.init_point || "")
+        : String(mpData?.init_point || "");
+
+      if (!mpResp.ok || !checkoutUrl) {
+        console.error("[auth-otp] MercadoPago preference error:", mpResp.status, mpData?.message || mpData?.error);
+        return json(
+          { ok: false, error: "Mercado Pago rechazó la creación del pago. Verifica tu Access Token." },
+          502
+        );
+      }
+
+      return json({
+        ok: true,
+        checkout_url: checkoutUrl,
+        preference_id: String(mpData?.id || ""),
+        sandbox: isSandbox,
+        item_id: itemRow.item_id,
+        nombre: itemRow.nombre,
+        amount_cents: Number(itemRow.price_cents),
+        currency: currencyId,
+      });
+    }
+
     if (action === "store_redeem_voucher") {
       const sess = await requireActiveSession(admin, body);
       if (!sess.ok) {

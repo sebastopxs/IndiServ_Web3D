@@ -40,6 +40,7 @@ const ALLOWED_ACTIONS = new Set([
   'profile_update_banner',
   'profile_update_live',
   'store_get_catalog',
+  'store_create_checkout',
   'store_redeem_voucher',
   'admin_issue_voucher',
   'public_profile_get',
