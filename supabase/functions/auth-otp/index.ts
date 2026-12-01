@@ -9,8 +9,9 @@
  *  - login_verify_otp       : Verifica OTP atómico + registra dispositivo confiable + sesión 15m
  *  - session_validate       : Valida token opaco 256-bit ligado a device_hash (reloj PostgreSQL)
  *  - session_logout         : Revoca sesión inmediatamente en PostgreSQL
- *  - profile_get            : Consulta perfil activo (avatar, dispositivos, tickets)
+ *  - profile_get            : Consulta perfil activo (avatar, banner, dispositivos, tickets)
  *  - profile_update_avatar  : Valida magic bytes (PNG/JPEG/WebP <= 75 KB) y guarda avatar
+ *  - profile_update_banner  : Valida magic bytes (PNG/JPEG/WebP <= 180 KB) y guarda banner 3:1
  *  - password_change_init   : Valida contraseña actual en sesión + envía OTP Brevo
  *  - password_change_verify : Consume OTP + actualiza contraseña + revoca otras sesiones + alerta
  *  - password_reset_init    : Recuperación desde Login (DNI + correo + anti-enumeración + OTP Brevo)
@@ -62,6 +63,8 @@ const MAX_BODY_BYTES = 8 * 1024;
 const MAX_TICKET_BODY_BYTES = 64 * 1024;
 const MAX_AVATAR_BODY_BYTES = 120 * 1024;
 const MAX_AVATAR_DECODED_BYTES = 75_000;
+const MAX_BANNER_BODY_BYTES = 280 * 1024;
+const MAX_BANNER_DECODED_BYTES = 180_000;
 const PBKDF2_ITERATIONS = 210_000;
 const LEGACY_SALT_NAMESPACE = "INDISERV_SALT_2026";
 const DUMMY_PBKDF2_HASH =
@@ -369,7 +372,11 @@ async function logHoneyAlert(
 
 type OtpPurpose = "register" | "new_device" | "password_change" | "password_reset" | "account_delete";
 
-function validateAvatarDataUri(raw: unknown): { ok: boolean; value?: string | null; error?: string } {
+function validateImageDataUri(
+  raw: unknown,
+  maxDecodedBytes: number,
+  maxLabelKb: number
+): { ok: boolean; value?: string | null; error?: string } {
   if (raw === null || raw === undefined) return { ok: true, value: null };
   const str = String(raw).trim();
   if (!str) return { ok: true, value: null };
@@ -381,14 +388,14 @@ function validateAvatarDataUri(raw: unknown): { ok: boolean; value?: string | nu
   const kind = match[1];
   const b64 = match[2];
   const approxBytes = Math.floor((b64.length * 3) / 4);
-  if (approxBytes <= 0 || approxBytes > MAX_AVATAR_DECODED_BYTES) {
-    return { ok: false, error: "La imagen supera el límite seguro de 75 KB tras compresión." };
+  if (approxBytes <= 0 || approxBytes > maxDecodedBytes) {
+    return { ok: false, error: `La imagen supera el límite seguro de ${maxLabelKb} KB tras compresión.` };
   }
 
   let bytes: Uint8Array;
   try {
     const bin = atob(b64);
-    if (bin.length < 12 || bin.length > MAX_AVATAR_DECODED_BYTES) {
+    if (bin.length < 12 || bin.length > maxDecodedBytes) {
       return { ok: false, error: "Tamaño de imagen fuera de rango permitido." };
     }
     bytes = new Uint8Array(Math.min(bin.length, 16));
@@ -414,6 +421,14 @@ function validateAvatarDataUri(raw: unknown): { ok: boolean; value?: string | nu
   }
 
   return { ok: true, value: str };
+}
+
+function validateAvatarDataUri(raw: unknown): { ok: boolean; value?: string | null; error?: string } {
+  return validateImageDataUri(raw, MAX_AVATAR_DECODED_BYTES, 75);
+}
+
+function validateBannerDataUri(raw: unknown): { ok: boolean; value?: string | null; error?: string } {
+  return validateImageDataUri(raw, MAX_BANNER_DECODED_BYTES, 180);
 }
 
 async function requireActiveSession(
@@ -644,7 +659,7 @@ Deno.serve(async (req: Request) => {
   const ip = getClientIp(req);
 
   const rawText = await req.text();
-  if (rawText.length > MAX_AVATAR_BODY_BYTES) {
+  if (rawText.length > MAX_BANNER_BODY_BYTES) {
     return new Response(JSON.stringify({ ok: false, error: "Payload demasiado grande." }), {
       status: 413,
       headers: { ...cors, "Content-Type": "application/json" },
@@ -664,7 +679,9 @@ Deno.serve(async (req: Request) => {
 
   const action = String(body?.action || "").trim();
   const maxAllowedBytes =
-    action === "profile_update_avatar"
+    action === "profile_update_banner"
+      ? MAX_BANNER_BODY_BYTES
+      : action === "profile_update_avatar"
       ? MAX_AVATAR_BODY_BYTES
       : action === "tickets_upsert" || action === "suggestion_save"
       ? MAX_TICKET_BODY_BYTES
@@ -787,6 +804,7 @@ Deno.serve(async (req: Request) => {
           correo: prof.correo,
           nickname: prof.nickname,
           avatar_data: prof.avatar_data || null,
+          banner_data: prof.banner_data || null,
           rol: profRol,
           dispositivos_confiables: prof.dispositivos_confiables ?? 0,
           tickets_count: prof.tickets_count ?? 0,
@@ -814,6 +832,28 @@ Deno.serve(async (req: Request) => {
         return json({ ok: false, error: upd?.error || "No se pudo actualizar la foto de perfil." }, 500);
       }
       return json({ ok: true, avatar_data: upd.avatar_data || null });
+    }
+
+    // -------------------------------------------------------------------------
+    // 2C-2. PROFILE UPDATE BANNER (Valida magic bytes PNG/JPEG/WebP <= 180 KB)
+    // -------------------------------------------------------------------------
+    if (action === "profile_update_banner") {
+      const sess = await requireActiveSession(admin, body);
+      if (!sess.ok) {
+        return json({ ok: false, session_expired: true, error: "Sesión expirada. Vuelva a iniciar sesión." }, 401);
+      }
+      const check = validateBannerDataUri(body?.banner_data);
+      if (!check.ok) {
+        return json({ ok: false, error: check.error }, 400);
+      }
+      const { data: upd, error: updErr } = await admin.rpc("actualizar_banner_usuario", {
+        p_dni: sess.dni,
+        p_banner_data: check.value ?? null,
+      });
+      if (updErr || !upd?.ok) {
+        return json({ ok: false, error: upd?.error || "No se pudo actualizar el banner de perfil." }, 500);
+      }
+      return json({ ok: true, banner_data: upd.banner_data || null });
     }
 
     // -------------------------------------------------------------------------

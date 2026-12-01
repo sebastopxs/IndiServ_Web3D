@@ -8,6 +8,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   User,
   Camera,
+  ImagePlus,
   Trash2,
   KeyRound,
   ShieldCheck,
@@ -91,6 +92,69 @@ function compressAvatarFile(file) {
   });
 }
 
+/**
+ * Recorta a relación 3:1 (960×320) y comprime localmente a WebP/JPEG (<= 165 KB) sin metadatos EXIF.
+ */
+function compressBannerFile(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type?.startsWith('image/')) {
+      reject(new Error('Seleccione un archivo de imagen válido (PNG, JPEG o WebP).'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('No se pudo leer el archivo seleccionado.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('No se pudo decodificar la imagen.'));
+      img.onload = () => {
+        const targetW = 960;
+        const targetH = 320;
+        const targetRatio = targetW / targetH;
+        const imgRatio = img.width / img.height;
+
+        let sx = 0;
+        let sy = 0;
+        let sw = img.width;
+        let sh = img.height;
+        if (imgRatio > targetRatio) {
+          sw = img.height * targetRatio;
+          sx = (img.width - sw) / 2;
+        } else {
+          sh = img.width / targetRatio;
+          sy = (img.height - sh) / 2;
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+
+        const attempts = [
+          ['image/webp', 0.84],
+          ['image/webp', 0.72],
+          ['image/webp', 0.58],
+          ['image/jpeg', 0.8],
+          ['image/jpeg', 0.66],
+          ['image/jpeg', 0.5],
+        ];
+        for (const [mime, q] of attempts) {
+          const uri = canvas.toDataURL(mime, q);
+          if (!uri.startsWith(`data:${mime};base64,`)) continue;
+          const approxBytes = Math.floor(((uri.length - uri.indexOf(',') - 1) * 3) / 4);
+          if (approxBytes <= 165_000) {
+            resolve(uri);
+            return;
+          }
+        }
+        reject(new Error('La portada supera el límite de 165 KB tras compresión.'));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 export default function MobileAccountView({
   user,
   onUserUpdated,
@@ -99,6 +163,7 @@ export default function MobileAccountView({
   onRequestLogin,
 }) {
   const fileInputRef = useRef(null);
+  const bannerInputRef = useRef(null);
   const [profileStats, setProfileStats] = useState({
     dispositivos_confiables: null,
     tickets_count: null,
@@ -127,9 +192,11 @@ export default function MobileAccountView({
   const [bioBusy, setBioBusy] = useState(false);
   const [bioMsg, setBioMsg] = useState({ type: '', text: '' });
 
-  // Avatar state
+  // Avatar & Banner state
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [avatarMsg, setAvatarMsg] = useState({ type: '', text: '' });
+  const [bannerBusy, setBannerBusy] = useState(false);
+  const [bannerMsg, setBannerMsg] = useState({ type: '', text: '' });
 
   // Change password state
   const [curPwd, setCurPwd] = useState('');
@@ -173,6 +240,7 @@ export default function MobileAccountView({
             nickname: res.user.nickname,
             correo: res.user.correo,
             avatar_data: res.user.avatar_data || null,
+            banner_data: res.user.banner_data || null,
           });
         }
       })
@@ -416,6 +484,72 @@ export default function MobileAccountView({
     }
   };
 
+  const handleBannerSelected = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const saved = loadSessionToken();
+    if (!saved) {
+      onSessionExpired?.();
+      return;
+    }
+    setBannerBusy(true);
+    setBannerMsg({ type: '', text: '' });
+    try {
+      const dataUri = await compressBannerFile(file);
+      const res = await callAuthOtp({
+        action: 'profile_update_banner',
+        session_token: saved.token,
+        device_hash: saved.deviceHash,
+        banner_data: dataUri,
+      });
+      if (res?.session_expired) {
+        onSessionExpired?.();
+        return;
+      }
+      if (res?.ok) {
+        onUserUpdated?.({ banner_data: res.banner_data || null });
+        setBannerMsg({ type: 'ok', text: 'Portada de perfil actualizada correctamente.' });
+      } else {
+        setBannerMsg({ type: 'err', text: res?.error || res?.error_conexion || 'No se pudo subir la portada.' });
+      }
+    } catch (err) {
+      setBannerMsg({ type: 'err', text: err?.message || 'Error al procesar portada.' });
+    } finally {
+      setBannerBusy(false);
+    }
+  };
+
+  const handleRemoveBanner = async () => {
+    const saved = loadSessionToken();
+    if (!saved) {
+      onSessionExpired?.();
+      return;
+    }
+    setBannerBusy(true);
+    setBannerMsg({ type: '', text: '' });
+    try {
+      const res = await callAuthOtp({
+        action: 'profile_update_banner',
+        session_token: saved.token,
+        device_hash: saved.deviceHash,
+        banner_data: null,
+      });
+      if (res?.session_expired) {
+        onSessionExpired?.();
+        return;
+      }
+      if (res?.ok) {
+        onUserUpdated?.({ banner_data: null });
+        setBannerMsg({ type: 'ok', text: 'Portada retirada.' });
+      } else {
+        setBannerMsg({ type: 'err', text: res?.error || 'No se pudo quitar la portada.' });
+      }
+    } finally {
+      setBannerBusy(false);
+    }
+  };
+
   const handlePwdInit = async (e) => {
     e.preventDefault();
     setPwdMsg({ type: '', text: '' });
@@ -641,28 +775,77 @@ export default function MobileAccountView({
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            {/* COLUMNA IZQUIERDA: PERFIL Y FOTO */}
-            <section className="lg:col-span-5 instrument-card rounded-2xl p-5 space-y-4">
-              <div className="flex items-center gap-4">
-                <div className="relative w-20 h-20 rounded-full overflow-hidden bg-[#192235] border-2 border-cyan-500/40 flex items-center justify-center shrink-0">
-                  {user.avatar_data ? (
-                    <img
-                      src={user.avatar_data}
-                      alt="Avatar de operador"
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <span className="text-xl font-bold text-cyan-300 font-mono">{initials}</span>
+            {/* COLUMNA IZQUIERDA: PORTADA, PERFIL Y FOTO */}
+            <section className="lg:col-span-5 instrument-card rounded-2xl overflow-hidden">
+              {/* BANNER TIPO PORTADA 3:1 */}
+              <div className="relative h-32 sm:h-36 w-full overflow-hidden bg-gradient-to-br from-[#0f2942] via-[#132036] to-[#0b3b3c] border-b border-slate-800/80">
+                {user.banner_data ? (
+                  <img
+                    src={user.banner_data}
+                    alt="Portada de perfil"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center bg-[radial-gradient(circle_at_top_right,rgba(6,182,212,0.22),transparent_55%),radial-gradient(circle_at_bottom_left,rgba(16,185,129,0.18),transparent_55%)]">
+                    <span className="text-[11px] font-mono uppercase tracking-[0.22em] text-cyan-200/45 select-none">
+                      IndiServ Analytica
+                    </span>
+                  </div>
+                )}
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#0d131f]/85 to-transparent" />
+
+                <input
+                  ref={bannerInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleBannerSelected}
+                  className="hidden"
+                />
+                <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={bannerBusy}
+                    onClick={() => bannerInputRef.current?.click()}
+                    className="px-2.5 py-1.5 rounded-lg bg-[#0d131f]/80 hover:bg-[#0d131f] text-slate-100 border border-slate-700/80 backdrop-blur-sm text-[11px] font-medium inline-flex items-center gap-1.5 disabled:opacity-50"
+                  >
+                    <ImagePlus className="w-3.5 h-3.5 text-cyan-400" />
+                    {bannerBusy ? 'Guardando…' : user.banner_data ? 'Cambiar portada' : 'Subir portada'}
+                  </button>
+                  {user.banner_data && (
+                    <button
+                      type="button"
+                      disabled={bannerBusy}
+                      onClick={handleRemoveBanner}
+                      title="Quitar portada"
+                      className="p-1.5 rounded-lg bg-[#0d131f]/80 hover:bg-rose-950/80 text-slate-200 hover:text-rose-300 border border-slate-700/80 backdrop-blur-sm disabled:opacity-50"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   )}
                 </div>
-                <div className="min-w-0">
-                  <h2 className="text-base font-semibold text-white truncate">{user.nickname || 'Operador'}</h2>
-                  <p className="text-xs text-cyan-300 truncate">{user.correo}</p>
-                  <span className="inline-block mt-1 text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/12 text-emerald-300 border border-emerald-500/25">
-                    DNI {user.dni} · Sesión 15 min
-                  </span>
-                </div>
               </div>
+
+              <div className="p-5 pt-0 space-y-4">
+                <div className="flex items-end gap-4 -mt-10 relative z-10">
+                  <div className="relative w-20 h-20 rounded-full overflow-hidden bg-[#192235] border-2 border-cyan-500/50 ring-4 ring-[#0d131f] flex items-center justify-center shrink-0">
+                    {user.avatar_data ? (
+                      <img
+                        src={user.avatar_data}
+                        alt="Avatar de operador"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span className="text-xl font-bold text-cyan-300 font-mono">{initials}</span>
+                    )}
+                  </div>
+                  <div className="min-w-0 pt-11">
+                    <h2 className="text-base font-semibold text-white truncate">{user.nickname || 'Operador'}</h2>
+                    <p className="text-xs text-cyan-300 truncate">{user.correo}</p>
+                    <span className="inline-block mt-1 text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/12 text-emerald-300 border border-emerald-500/25">
+                      DNI {user.dni} · Sesión 15 min
+                    </span>
+                  </div>
+                </div>
 
               <div className="grid grid-cols-2 gap-2.5">
                 <button
@@ -733,9 +916,27 @@ export default function MobileAccountView({
                 </div>
               )}
 
+              {bannerMsg.text && (
+                <div
+                  className={`flex items-start gap-2 text-xs rounded-xl p-2.5 border ${
+                    bannerMsg.type === 'ok'
+                      ? 'text-emerald-300 bg-emerald-500/10 border-emerald-500/25'
+                      : 'text-rose-300 bg-rose-500/10 border-rose-500/25'
+                  }`}
+                >
+                  {bannerMsg.type === 'ok' ? (
+                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  )}
+                  <span>{bannerMsg.text}</span>
+                </div>
+              )}
+
               <p className="text-[11px] text-slate-400 leading-relaxed bg-[#101521] border border-slate-800/80 rounded-xl p-3">
-                La foto se comprime en tu dispositivo a 192×192 px (≤ 60 KB), se valida por firma binaria (magic bytes) en servidor y se elimina al instante si la retiras o borras tu cuenta.
+                La foto (192×192 px, ≤ 60 KB) y la portada (960×320 px, ≤ 165 KB) se comprimen en tu dispositivo sin metadatos EXIF, se validan por firma binaria (magic bytes) en servidor y se eliminan al instante si las retiras o borras tu cuenta.
               </p>
+              </div>
             </section>
 
             {/* COLUMNA DERECHA: MENÚ DESPLEGABLE DE SEGURIDAD Y PRIVACIDAD */}

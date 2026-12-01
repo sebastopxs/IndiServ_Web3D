@@ -34,6 +34,7 @@ const ALLOWED_ACTIONS = new Set([
   'session_logout',
   'profile_get',
   'profile_update_avatar',
+  'profile_update_banner',
   'devices_list',
   'device_revoke',
   'password_change_init',
