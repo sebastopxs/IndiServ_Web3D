@@ -31,3 +31,55 @@ SET nombre      = EXCLUDED.nombre,
     rarity      = EXCLUDED.rarity,
     sort_order  = EXCLUDED.sort_order,
     active      = true;
+
+-- Parche idempotente para listar_catalogo_y_inventario (incluye sort_order correctamente en el ORDER BY)
+CREATE OR REPLACE FUNCTION public.listar_catalogo_y_inventario(p_dni text)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_dni text := btrim(COALESCE(p_dni, ''));
+    v_cat jsonb := '[]'::jsonb;
+    v_owned jsonb := '[]'::jsonb;
+    v_plan text := 'free';
+BEGIN
+    SELECT COALESCE(plan_tier, 'free') INTO v_plan
+      FROM public.usuarios_app WHERE btrim(dni) = v_dni LIMIT 1;
+
+    SELECT COALESCE(
+        jsonb_agg(
+            jsonb_build_object(
+                'item_id', item_id,
+                'category', category,
+                'nombre', nombre,
+                'descripcion', descripcion,
+                'price_cents', price_cents,
+                'currency', currency,
+                'rarity', rarity
+            )
+            ORDER BY category, sort_order, item_id
+        ),
+        '[]'::jsonb
+    )
+      INTO v_cat
+      FROM public.cosmetic_catalog
+     WHERE active = true;
+
+    SELECT COALESCE(jsonb_agg(item_id ORDER BY granted_at DESC), '[]'::jsonb)
+      INTO v_owned
+      FROM public.user_entitlements
+     WHERE btrim(dni) = v_dni;
+
+    RETURN jsonb_build_object(
+        'ok', true,
+        'catalog', v_cat,
+        'owned_items', v_owned,
+        'plan_tier', COALESCE(v_plan, 'free')
+    );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.listar_catalogo_y_inventario(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.listar_catalogo_y_inventario(text) TO service_role;

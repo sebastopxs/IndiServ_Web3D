@@ -345,13 +345,24 @@ BEGIN
     SELECT COALESCE(plan_tier, 'free') INTO v_plan
       FROM public.usuarios_app WHERE btrim(dni) = v_dni LIMIT 1;
 
-    SELECT COALESCE(jsonb_agg(row_to_json(c) ORDER BY c.category, c.sort_order), '[]'::jsonb)
+    SELECT COALESCE(
+        jsonb_agg(
+            jsonb_build_object(
+                'item_id', item_id,
+                'category', category,
+                'nombre', nombre,
+                'descripcion', descripcion,
+                'price_cents', price_cents,
+                'currency', currency,
+                'rarity', rarity
+            )
+            ORDER BY category, sort_order, item_id
+        ),
+        '[]'::jsonb
+    )
       INTO v_cat
-      FROM (
-          SELECT item_id, category, nombre, descripcion, price_cents, currency, rarity
-            FROM public.cosmetic_catalog
-           WHERE active = true
-      ) c;
+      FROM public.cosmetic_catalog
+     WHERE active = true;
 
     SELECT COALESCE(jsonb_agg(item_id ORDER BY granted_at DESC), '[]'::jsonb)
       INTO v_owned
