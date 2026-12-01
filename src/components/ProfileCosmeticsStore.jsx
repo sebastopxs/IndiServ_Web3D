@@ -29,8 +29,8 @@ import {
 } from '../utils/cosmetics';
 
 const STORE_CATEGORIES = [
-  { id: 'frame', label: 'Marcos', field: 'equipped_frame' },
-  { id: 'overlay', label: 'Portada FX', field: 'equipped_overlay' },
+  { id: 'frame', label: 'Accesorios Foto', field: 'equipped_frame' },
+  { id: 'overlay', label: 'Accesorios Banner', field: 'equipped_overlay' },
   { id: 'theme', label: 'Temas', field: 'equipped_theme' },
   { id: 'badge', label: 'Insignias', field: 'equipped_badge' },
   { id: 'pro_pass', label: 'Pro Pass', field: null },

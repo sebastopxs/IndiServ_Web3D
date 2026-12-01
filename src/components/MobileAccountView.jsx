@@ -46,11 +46,10 @@ import {
 import { POLITICA_PRIVACIDAD_TEXTO, VERSION_POLITICA } from '../utils/legalPolicy';
 import {
   getBadgeStyle,
-  getFrameStyle,
-  getOverlayStyle,
   getStatusStyle,
   getThemeStyle,
 } from '../utils/cosmetics';
+import { AvatarWithCosmetic, BannerOverlayEffect } from './CosmeticVisuals';
 import ProfileCosmeticsStore from './ProfileCosmeticsStore';
 
 /**
@@ -767,8 +766,8 @@ export default function MobileAccountView({
   };
 
   const initials = String(user?.nickname || user?.dni || 'OP').trim().slice(0, 2).toUpperCase();
-  const activeFrame = getFrameStyle(cosmeticPreview?.equipped_frame || user?.equipped_frame);
-  const activeOverlay = getOverlayStyle(cosmeticPreview?.equipped_overlay || user?.equipped_overlay);
+  const activeFrameId = cosmeticPreview?.equipped_frame || user?.equipped_frame || 'frame_none';
+  const activeOverlayId = cosmeticPreview?.equipped_overlay || user?.equipped_overlay || 'overlay_none';
   const activeTheme = getThemeStyle(cosmeticPreview?.equipped_theme || user?.equipped_theme);
   const activeBadge = getBadgeStyle(cosmeticPreview?.equipped_badge || user?.equipped_badge);
   const activeStatus = getStatusStyle(user?.operator_status);
@@ -829,30 +828,7 @@ export default function MobileAccountView({
                   </div>
                 )}
 
-                {activeOverlay.kind === 'grid' && (
-                  <div
-                    className="pointer-events-none absolute inset-0 opacity-45"
-                    style={{
-                      backgroundImage:
-                        'linear-gradient(to right, rgba(34,211,238,0.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(34,211,238,0.22) 1px, transparent 1px)',
-                      backgroundSize: '20px 20px',
-                    }}
-                  />
-                )}
-                {activeOverlay.kind === 'laser' && (
-                  <div className="pointer-events-none absolute inset-0 overflow-hidden">
-                    <div className="cosmetic-anim-laser h-12 w-full bg-gradient-to-b from-transparent via-cyan-400/35 to-transparent border-y border-cyan-300/40" />
-                  </div>
-                )}
-                {activeOverlay.kind === 'prism' && (
-                  <div
-                    className="pointer-events-none absolute inset-0 opacity-45 cosmetic-anim-prism mix-blend-screen"
-                    style={{
-                      backgroundImage:
-                        'linear-gradient(120deg, rgba(34,211,238,0.45), rgba(168,85,247,0.45), rgba(251,191,36,0.45), rgba(16,185,129,0.45))',
-                    }}
-                  />
-                )}
+                <BannerOverlayEffect overlayId={activeOverlayId} />
 
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#0d131f]/85 to-transparent" />
 
@@ -889,25 +865,12 @@ export default function MobileAccountView({
 
               <div className="p-5 pt-0 space-y-4">
                 <div className="flex items-end gap-4 -mt-10 relative z-10">
-                  <div className="relative w-20 h-20 shrink-0">
-                    {activeFrame.spinRing && (
-                      <div
-                        className="cosmetic-anim-spin absolute -inset-1 rounded-full opacity-90"
-                        style={{ background: activeFrame.spinGradient }}
-                      />
-                    )}
-                    <div className={`relative w-20 h-20 rounded-full overflow-hidden bg-[#192235] flex items-center justify-center ${activeFrame.ringClass}`}>
-                      {user.avatar_data ? (
-                        <img
-                          src={user.avatar_data}
-                          alt="Avatar de operador"
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <span className="text-xl font-bold text-cyan-300 font-mono">{initials}</span>
-                      )}
-                    </div>
-                  </div>
+                  <AvatarWithCosmetic
+                    avatarData={user.avatar_data}
+                    initials={initials}
+                    alt="Avatar de operador"
+                    frameId={activeFrameId}
+                  />
                   <div className="min-w-0 pt-11 flex-1">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <h2 className="text-base font-semibold text-white truncate">{user.nickname || 'Operador'}</h2>

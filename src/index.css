@@ -147,7 +147,11 @@ input:focus-visible {
   .cosmetic-anim-laser,
   .cosmetic-anim-prism,
   .cosmetic-anim-pulse,
-  .cosmetic-anim-spin {
+  .cosmetic-anim-spin,
+  .cosmetic-anim-float,
+  .cosmetic-anim-twinkle,
+  .cosmetic-anim-rain,
+  .cosmetic-anim-drift {
     animation: none !important;
   }
 }
@@ -221,6 +225,76 @@ input:focus-visible {
 
 .cosmetic-anim-spin {
   animation: cosmeticMatrixSpin 8s linear infinite;
+}
+
+@keyframes cosmeticFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes cosmeticTwinkle {
+  0%, 100% {
+    opacity: 0.28;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes cosmeticRain {
+  0% {
+    transform: translateY(-35%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(135%);
+    opacity: 0;
+  }
+}
+
+@keyframes cosmeticDrift {
+  0% {
+    transform: translate(0px, -12px) rotate(0deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate(16px, 95px) rotate(35deg);
+    opacity: 0;
+  }
+}
+
+.cosmetic-anim-float {
+  animation: cosmeticFloat 2.8s ease-in-out infinite;
+}
+
+.cosmetic-anim-twinkle {
+  animation: cosmeticTwinkle 2.6s ease-in-out infinite;
+}
+
+.cosmetic-anim-rain {
+  animation: cosmeticRain 2.9s linear infinite;
+}
+
+.cosmetic-anim-drift {
+  animation: cosmeticDrift 4.8s linear infinite;
 }
 
 @media print {

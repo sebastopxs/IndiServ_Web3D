@@ -46,6 +46,44 @@ export const COSMETIC_FRAMES = {
     ringClass: 'border-2 border-amber-300 ring-4 ring-[#0d131f] shadow-[0_0_24px_rgba(251,191,36,0.65)]',
     spinRing: true,
     spinGradient: 'conic-gradient(from 0deg, #f59e0b 0deg, #fef08a 120deg, #b45309 240deg, #f59e0b 360deg)',
+    accessory: null,
+  },
+  frame_neon_cat_ears: {
+    name: 'Orejas Cyber Neón',
+    ringClass: 'border-2 border-fuchsia-400 ring-4 ring-[#0d131f] shadow-[0_0_20px_rgba(232,121,249,0.55)]',
+    spinRing: false,
+    accessory: 'neon_cat_ears',
+  },
+  frame_royal_crown: {
+    name: 'Corona Analytica',
+    ringClass: 'border-2 border-amber-300 ring-4 ring-[#0d131f] shadow-[0_0_22px_rgba(251,191,36,0.6)]',
+    spinRing: false,
+    accessory: 'royal_crown',
+  },
+  frame_pixel_visor: {
+    name: 'Visor Cyber HUD',
+    ringClass: 'border-2 border-cyan-400 ring-4 ring-[#0d131f] shadow-[0_0_20px_rgba(34,211,238,0.6)]',
+    spinRing: false,
+    accessory: 'pixel_visor',
+  },
+  frame_plasma_orbit: {
+    name: 'Órbita Plasma',
+    ringClass: 'border-2 border-violet-400 ring-4 ring-[#0d131f] shadow-[0_0_22px_rgba(167,139,250,0.6)]',
+    spinRing: true,
+    spinGradient: 'conic-gradient(from 0deg, transparent 0deg, #a855f7 80deg, #22d3ee 160deg, transparent 220deg, #f472b6 300deg, transparent 360deg)',
+    accessory: 'plasma_orbit',
+  },
+  frame_emerald_wings: {
+    name: 'Alas Tech Esmeralda',
+    ringClass: 'border-2 border-emerald-400 ring-4 ring-[#0d131f] shadow-[0_0_22px_rgba(16,185,129,0.6)]',
+    spinRing: false,
+    accessory: 'emerald_wings',
+  },
+  frame_sakura_halo: {
+    name: 'Halo Sakura Neón',
+    ringClass: 'border-2 border-pink-300 ring-4 ring-[#0d131f] shadow-[0_0_22px_rgba(244,114,182,0.55)]',
+    spinRing: false,
+    accessory: 'sakura_halo',
   },
 };
 
@@ -65,6 +103,30 @@ export const COSMETIC_OVERLAYS = {
   overlay_holo_prism: {
     name: 'Holo Prism',
     kind: 'prism',
+  },
+  overlay_cyber_rain: {
+    name: 'Lluvia Digital Matrix',
+    kind: 'cyber_rain',
+  },
+  overlay_aurora_waves: {
+    name: 'Ondas Aurora Boreal',
+    kind: 'aurora_waves',
+  },
+  overlay_starfield_drift: {
+    name: 'Estrellas & Nebulosa',
+    kind: 'starfield_drift',
+  },
+  overlay_circuit_corners: {
+    name: 'Esquinas Circuito HUD',
+    kind: 'circuit_corners',
+  },
+  overlay_sakura_petals: {
+    name: 'Pétalos Sakura',
+    kind: 'sakura_petals',
+  },
+  overlay_gold_confetti: {
+    name: 'Destellos Dorados VIP',
+    kind: 'gold_confetti',
   },
 };
 

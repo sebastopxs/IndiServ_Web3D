@@ -9,46 +9,10 @@ import { ArrowLeft, BadgeCheck, Sparkles, Shield, AlertCircle } from 'lucide-rea
 import { callAuthOtp } from '../utils/security';
 import {
   getBadgeStyle,
-  getFrameStyle,
-  getOverlayStyle,
   getStatusStyle,
   getThemeStyle,
 } from '../utils/cosmetics';
-
-function BannerOverlayLayer({ overlayId }) {
-  const ov = getOverlayStyle(overlayId);
-  if (ov.kind === 'grid') {
-    return (
-      <div
-        className="pointer-events-none absolute inset-0 opacity-45"
-        style={{
-          backgroundImage:
-            'linear-gradient(to right, rgba(34,211,238,0.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(34,211,238,0.22) 1px, transparent 1px)',
-          backgroundSize: '20px 20px',
-        }}
-      />
-    );
-  }
-  if (ov.kind === 'laser') {
-    return (
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="cosmetic-anim-laser h-12 w-full bg-gradient-to-b from-transparent via-cyan-400/35 to-transparent border-y border-cyan-300/40" />
-      </div>
-    );
-  }
-  if (ov.kind === 'prism') {
-    return (
-      <div
-        className="pointer-events-none absolute inset-0 opacity-45 cosmetic-anim-prism mix-blend-screen"
-        style={{
-          backgroundImage:
-            'linear-gradient(120deg, rgba(34,211,238,0.45), rgba(168,85,247,0.45), rgba(251,191,36,0.45), rgba(16,185,129,0.45))',
-        }}
-      />
-    );
-  }
-  return null;
-}
+import { AvatarWithCosmetic, BannerOverlayEffect } from './CosmeticVisuals';
 
 export default function PublicOperatorCard({ slug, onClose }) {
   const [loading, setLoading] = useState(true);
@@ -87,7 +51,6 @@ export default function PublicOperatorCard({ slug, onClose }) {
   }, [slug]);
 
   const theme = getThemeStyle(profile?.equipped_theme);
-  const frame = getFrameStyle(profile?.equipped_frame);
   const status = getStatusStyle(profile?.operator_status);
   const badge = getBadgeStyle(profile?.equipped_badge);
   const initials = String(profile?.nickname || 'OP').trim().slice(0, 2).toUpperCase();
@@ -137,31 +100,18 @@ export default function PublicOperatorCard({ slug, onClose }) {
                   </span>
                 </div>
               )}
-              <BannerOverlayLayer overlayId={profile.equipped_overlay} />
+              <BannerOverlayEffect overlayId={profile.equipped_overlay} />
               <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#0d131f]/90 to-transparent" />
             </div>
 
             <div className="p-5 pt-0 space-y-4">
               <div className="flex items-end gap-4 -mt-10 relative z-10">
-                <div className="relative w-20 h-20 shrink-0">
-                  {frame.spinRing && (
-                    <div
-                      className="cosmetic-anim-spin absolute -inset-1 rounded-full opacity-90"
-                      style={{ background: frame.spinGradient }}
-                    />
-                  )}
-                  <div className={`relative w-20 h-20 rounded-full overflow-hidden bg-[#192235] flex items-center justify-center ${frame.ringClass}`}>
-                    {profile.avatar_data ? (
-                      <img
-                        src={profile.avatar_data}
-                        alt={profile.nickname}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-xl font-bold text-cyan-300 font-mono">{initials}</span>
-                    )}
-                  </div>
-                </div>
+                <AvatarWithCosmetic
+                  avatarData={profile.avatar_data}
+                  initials={initials}
+                  alt={profile.nickname}
+                  frameId={profile.equipped_frame}
+                />
 
                 <div className="min-w-0 pt-11 flex-1">
                   <div className="flex items-center gap-1.5 flex-wrap">
