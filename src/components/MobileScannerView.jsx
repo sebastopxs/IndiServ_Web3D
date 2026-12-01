@@ -2,7 +2,7 @@
  * MobileScannerView.jsx — Vista de telemetría nativa Android, perfil CPU-Z, auditoría IA y Micro-Stress Test.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Device } from '@capacitor/device';
 import { Network } from '@capacitor/network';
@@ -106,7 +106,7 @@ export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D
   const timerRef = useRef(null);
   const aiEnrichedRef = useRef(false);
 
-  const scanDevice = async () => {
+  const scanDevice = useCallback(async () => {
     setScanning(true);
     try {
       let nativeHw = null;
@@ -304,9 +304,9 @@ export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D
     } finally {
       setScanning(false);
     }
-  };
+  }, [onDeviceScanned]);
 
-  const stopStress = () => {
+  const stopStress = useCallback(() => {
     workersRef.current.forEach((w) => {
       try {
         w.terminate();
@@ -320,14 +320,14 @@ export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D
       timerRef.current = null;
     }
     setStressRunning(false);
-  };
+  }, []);
 
   useEffect(() => {
     queueMicrotask(() => {
       scanDevice();
     });
     return () => stopStress();
-  }, []);
+  }, [scanDevice, stopStress]);
 
   const handleSaveScanTicket = async () => {
     if (!info || !user?.dni || savingScan) return;

@@ -4,7 +4,7 @@
  * con doble factor OTP por Brevo, eliminar cuenta + tickets en cascada y revisar la Política v2.0.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   User,
   Camera,
@@ -215,8 +215,10 @@ export default function MobileAccountView({
   const [delBusy, setDelBusy] = useState(false);
   const [delMsg, setDelMsg] = useState({ type: '', text: '' });
 
+  const userDni = user?.dni || '';
+
   useEffect(() => {
-    if (!user) return;
+    if (!userDni) return;
     const saved = loadSessionToken();
     if (!saved) return;
     let active = true;
@@ -248,7 +250,7 @@ export default function MobileAccountView({
     return () => {
       active = false;
     };
-  }, [user?.dni]);
+  }, [userDni, onSessionExpired, onUserUpdated]);
 
   useEffect(() => {
     if (!nativeAndroid) return;
@@ -259,9 +261,9 @@ export default function MobileAccountView({
     return () => {
       active = false;
     };
-  }, [nativeAndroid, user?.dni]);
+  }, [nativeAndroid, userDni]);
 
-  const loadTrustedDevices = async () => {
+  const loadTrustedDevices = useCallback(async () => {
     const saved = loadSessionToken();
     if (!saved) {
       onSessionExpired?.();
@@ -292,15 +294,15 @@ export default function MobileAccountView({
     } finally {
       setDevicesLoading(false);
     }
-  };
+  }, [onSessionExpired]);
 
   useEffect(() => {
-    if (openSection === 'devices' && user) {
+    if (openSection === 'devices' && userDni) {
       queueMicrotask(() => {
         loadTrustedDevices();
       });
     }
-  }, [openSection, user?.dni]);
+  }, [openSection, userDni, loadTrustedDevices]);
 
   const handleRevokeDevice = async (devItem) => {
     const saved = loadSessionToken();

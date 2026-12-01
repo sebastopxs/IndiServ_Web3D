@@ -296,8 +296,10 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
     }
   };
 
+  const hasOtpChallenge = Boolean(otpChallenge);
+
   useEffect(() => {
-    if (!otpChallenge) return undefined;
+    if (!hasOtpChallenge) return undefined;
     const id = setInterval(() => {
       setOtpChallenge((prev) => {
         if (!prev) return null;
@@ -309,7 +311,7 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
       });
     }, 1000);
     return () => clearInterval(id);
-  }, [Boolean(otpChallenge)]);
+  }, [hasOtpChallenge]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
