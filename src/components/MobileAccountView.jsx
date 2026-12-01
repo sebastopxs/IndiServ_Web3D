@@ -28,6 +28,8 @@ import {
   Smartphone,
   Globe,
   RefreshCw,
+  BadgeCheck,
+  Sparkles,
 } from 'lucide-react';
 import {
   callAuthOtp,
@@ -42,6 +44,14 @@ import {
   isNativeAndroid,
 } from '../utils/biometric';
 import { POLITICA_PRIVACIDAD_TEXTO, VERSION_POLITICA } from '../utils/legalPolicy';
+import {
+  getBadgeStyle,
+  getFrameStyle,
+  getOverlayStyle,
+  getStatusStyle,
+  getThemeStyle,
+} from '../utils/cosmetics';
+import ProfileCosmeticsStore from './ProfileCosmeticsStore';
 
 /**
  * Recorta a 192×192 y comprime localmente a WebP/JPEG (<= 60 KB) antes de enviar a auth-otp.
@@ -161,9 +171,11 @@ export default function MobileAccountView({
   onAccountDeleted,
   onSessionExpired,
   onRequestLogin,
+  onOpenPublicCard,
 }) {
   const fileInputRef = useRef(null);
   const bannerInputRef = useRef(null);
+  const [cosmeticPreview, setCosmeticPreview] = useState(null);
   const [profileStats, setProfileStats] = useState({
     dispositivos_confiables: null,
     tickets_count: null,
@@ -243,6 +255,16 @@ export default function MobileAccountView({
             correo: res.user.correo,
             avatar_data: res.user.avatar_data || null,
             banner_data: res.user.banner_data || null,
+            bio: res.user.bio ?? '',
+            operator_status: res.user.operator_status || 'online',
+            public_profile_enabled: Boolean(res.user.public_profile_enabled),
+            public_slug: res.user.public_slug || null,
+            equipped_frame: res.user.equipped_frame || 'frame_none',
+            equipped_overlay: res.user.equipped_overlay || 'overlay_none',
+            equipped_theme: res.user.equipped_theme || 'theme_emerald',
+            equipped_badge: res.user.equipped_badge || 'badge_none',
+            plan_tier: res.user.plan_tier || 'free',
+            owned_items: Array.isArray(res.user.owned_items) ? res.user.owned_items : [],
           });
         }
       })
@@ -745,6 +767,11 @@ export default function MobileAccountView({
   };
 
   const initials = String(user?.nickname || user?.dni || 'OP').trim().slice(0, 2).toUpperCase();
+  const activeFrame = getFrameStyle(cosmeticPreview?.equipped_frame || user?.equipped_frame);
+  const activeOverlay = getOverlayStyle(cosmeticPreview?.equipped_overlay || user?.equipped_overlay);
+  const activeTheme = getThemeStyle(cosmeticPreview?.equipped_theme || user?.equipped_theme);
+  const activeBadge = getBadgeStyle(cosmeticPreview?.equipped_badge || user?.equipped_badge);
+  const activeStatus = getStatusStyle(user?.operator_status);
 
   return (
     <div className="h-full overflow-y-auto bg-[#090c12] px-4 py-5 pb-24 md:pb-8">
@@ -752,10 +779,15 @@ export default function MobileAccountView({
         <header className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-400">
-              Identidad y Privacidad ARCO
+              Identidad, Perfil Vivo y Privacidad ARCO
             </p>
-            <h1 className="text-xl font-semibold text-white">Mi Cuenta y Seguridad</h1>
+            <h1 className="text-xl font-semibold text-white">Mi Cuenta, Personalización y Seguridad</h1>
           </div>
+          {cosmeticPreview && (
+            <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-violet-500/15 text-violet-200 border border-violet-400/40">
+              Vista previa cosmética activa
+            </span>
+          )}
         </header>
 
         {!user ? (
@@ -765,7 +797,7 @@ export default function MobileAccountView({
             </div>
             <h2 className="text-base font-semibold text-white">Modo Explorador sin Cuenta</h2>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Inicia sesión con tu cuenta verificada para subir tu foto de perfil, cambiar tu contraseña con OTP o gestionar tus datos personales.
+              Inicia sesión con tu cuenta verificada para personalizar tu perfil vivo, gestionar cosméticos, cambiar tu contraseña con OTP o administrar tus datos personales.
             </p>
             {onRequestLogin && (
               <button
@@ -779,10 +811,10 @@ export default function MobileAccountView({
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            {/* COLUMNA IZQUIERDA: PORTADA, PERFIL Y FOTO */}
-            <section className="lg:col-span-5 instrument-card rounded-2xl overflow-hidden">
+            {/* COLUMNA IZQUIERDA: PORTADA, PERFIL VIVO Y FOTO */}
+            <section className={`lg:col-span-5 instrument-card rounded-2xl overflow-hidden border transition-all ${activeTheme.cardBorder}`}>
               {/* BANNER TIPO PORTADA 3:1 */}
-              <div className="relative h-32 sm:h-36 w-full overflow-hidden bg-gradient-to-br from-[#0f2942] via-[#132036] to-[#0b3b3c] border-b border-slate-800/80">
+              <div className={`relative h-32 sm:h-36 w-full overflow-hidden bg-gradient-to-br ${activeTheme.bannerFallback} border-b border-slate-800/80`}>
                 {user.banner_data ? (
                   <img
                     src={user.banner_data}
@@ -796,6 +828,32 @@ export default function MobileAccountView({
                     </span>
                   </div>
                 )}
+
+                {activeOverlay.kind === 'grid' && (
+                  <div
+                    className="pointer-events-none absolute inset-0 opacity-45"
+                    style={{
+                      backgroundImage:
+                        'linear-gradient(to right, rgba(34,211,238,0.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(34,211,238,0.22) 1px, transparent 1px)',
+                      backgroundSize: '20px 20px',
+                    }}
+                  />
+                )}
+                {activeOverlay.kind === 'laser' && (
+                  <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                    <div className="cosmetic-anim-laser h-12 w-full bg-gradient-to-b from-transparent via-cyan-400/35 to-transparent border-y border-cyan-300/40" />
+                  </div>
+                )}
+                {activeOverlay.kind === 'prism' && (
+                  <div
+                    className="pointer-events-none absolute inset-0 opacity-45 cosmetic-anim-prism mix-blend-screen"
+                    style={{
+                      backgroundImage:
+                        'linear-gradient(120deg, rgba(34,211,238,0.45), rgba(168,85,247,0.45), rgba(251,191,36,0.45), rgba(16,185,129,0.45))',
+                    }}
+                  />
+                )}
+
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#0d131f]/85 to-transparent" />
 
                 <input
@@ -831,25 +889,57 @@ export default function MobileAccountView({
 
               <div className="p-5 pt-0 space-y-4">
                 <div className="flex items-end gap-4 -mt-10 relative z-10">
-                  <div className="relative w-20 h-20 rounded-full overflow-hidden bg-[#192235] border-2 border-cyan-500/50 ring-4 ring-[#0d131f] flex items-center justify-center shrink-0">
-                    {user.avatar_data ? (
-                      <img
-                        src={user.avatar_data}
-                        alt="Avatar de operador"
-                        className="w-full h-full object-cover"
+                  <div className="relative w-20 h-20 shrink-0">
+                    {activeFrame.spinRing && (
+                      <div
+                        className="cosmetic-anim-spin absolute -inset-1 rounded-full opacity-90"
+                        style={{ background: activeFrame.spinGradient }}
                       />
-                    ) : (
-                      <span className="text-xl font-bold text-cyan-300 font-mono">{initials}</span>
                     )}
+                    <div className={`relative w-20 h-20 rounded-full overflow-hidden bg-[#192235] flex items-center justify-center ${activeFrame.ringClass}`}>
+                      {user.avatar_data ? (
+                        <img
+                          src={user.avatar_data}
+                          alt="Avatar de operador"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-xl font-bold text-cyan-300 font-mono">{initials}</span>
+                      )}
+                    </div>
                   </div>
-                  <div className="min-w-0 pt-11">
-                    <h2 className="text-base font-semibold text-white truncate">{user.nickname || 'Operador'}</h2>
-                    <p className="text-xs text-cyan-300 truncate">{user.correo}</p>
-                    <span className="inline-block mt-1 text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/12 text-emerald-300 border border-emerald-500/25">
-                      DNI {user.dni} · Sesión 15 min
-                    </span>
+                  <div className="min-w-0 pt-11 flex-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <h2 className="text-base font-semibold text-white truncate">{user.nickname || 'Operador'}</h2>
+                      {user.plan_tier === 'pro' && (
+                        <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-200 border border-amber-400/40">
+                          <BadgeCheck className="w-3 h-3 text-amber-300" /> PRO
+                        </span>
+                      )}
+                    </div>
+                    <p className={`text-xs truncate ${activeTheme.accentText}`}>{user.correo}</p>
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                      <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border ${activeStatus.pillClass}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${activeStatus.dotClass}`} />
+                        {activeStatus.label}
+                      </span>
+                      {activeBadge && (
+                        <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border ${activeBadge.className}`}>
+                          <Sparkles className="w-2.5 h-2.5" /> {activeBadge.short}
+                        </span>
+                      )}
+                      <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${activeTheme.accentSoftBg}`}>
+                        DNI {user.dni}
+                      </span>
+                    </div>
                   </div>
                 </div>
+
+                {user.bio && (
+                  <p className="text-xs text-slate-200 leading-relaxed bg-[#101521] border border-slate-800/90 rounded-xl px-3.5 py-2.5">
+                    {user.bio}
+                  </p>
+                )}
 
               <div className="grid grid-cols-2 gap-2.5">
                 <button
@@ -943,9 +1033,17 @@ export default function MobileAccountView({
               </div>
             </section>
 
-            {/* COLUMNA DERECHA: MENÚ DESPLEGABLE DE SEGURIDAD Y PRIVACIDAD */}
-            <div className="lg:col-span-7 space-y-3">
-              <div className="flex items-center gap-2 px-1">
+            {/* COLUMNA DERECHA: PERFIL VIVO, TIENDA COSMÉTICA Y SEGURIDAD */}
+            <div className="lg:col-span-7 space-y-4">
+              <ProfileCosmeticsStore
+                user={user}
+                onUserUpdated={onUserUpdated}
+                onSessionExpired={onSessionExpired}
+                onPreviewChange={setCosmeticPreview}
+                onOpenPublicCard={onOpenPublicCard}
+              />
+
+              <div className="flex items-center gap-2 px-1 pt-1">
                 <Lock className="w-3.5 h-3.5 text-cyan-400" />
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                   Seguridad y Opciones Avanzadas

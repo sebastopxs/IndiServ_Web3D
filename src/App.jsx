@@ -11,10 +11,12 @@ import MobileScannerView from './components/MobileScannerView';
 import MobileDiagnosticView from './components/MobileDiagnosticView';
 import MobileMaintenanceView from './components/MobileMaintenanceView';
 import MobileAccountView from './components/MobileAccountView';
+import PublicOperatorCard from './components/PublicOperatorCard';
 import TicketLookupBar from './components/TicketLookupBar';
 
 const ChassisScene = lazy(() => import('./components/ChassisScene'));
 import { mapTelemetryTo3DProfile } from './utils/hardwareMapper';
+import { openTechnicalPdfReport } from './utils/upgradeAndCompare';
 import {
   installBrowserConsoleHoneypot,
   isHoneyTicket,
@@ -28,7 +30,7 @@ import {
 } from './utils/security';
 import {
   RotateCcw, Maximize2, Minimize2, EyeOff, Eye, FileDown, Laptop, Monitor,
-  Box, Search, Smartphone, LogOut, Stethoscope, Snowflake, ArrowLeft, User,
+  Box, Search, Smartphone, LogOut, Stethoscope, Snowflake, ArrowLeft, User, Flame,
 } from 'lucide-react';
 
 const FALLBACK = {
@@ -212,6 +214,7 @@ class CanvasErrorBoundary extends React.Component {
 
 const MemoizedChassisScene = React.memo(ChassisScene, (prevProps, nextProps) => {
   return prevProps.explodedView === nextProps.explodedView
+      && prevProps.thermalMode === nextProps.thermalMode
       && prevProps.telemetry === nextProps.telemetry
       && prevProps.profile === nextProps.profile;
 });
@@ -228,6 +231,10 @@ export default function App() {
   const initialTicketParam = useMemo(
     () => new URLSearchParams(window.location.search).get('ticket')?.trim() || '',
     []
+  );
+
+  const [publicOperatorSlug, setPublicOperatorSlug] = useState(
+    () => new URLSearchParams(window.location.search).get('operador')?.trim().toLowerCase() || ''
   );
 
   const hasWebOAuthCallback = useMemo(() => {
@@ -405,6 +412,7 @@ export default function App() {
 
   const [selectedComponent, setSelectedComponent] = useState(null);
   const [explodedView, setExplodedView] = useState(false);
+  const [thermalMode, setThermalMode] = useState(false);
   const [showCase, setShowCase] = useState(true);
   const [resetCameraFn, setResetCameraFn] = useState(null);
 
@@ -632,6 +640,24 @@ export default function App() {
     }
   }, [mobileDeviceInfo, telemetry, handleOpenPhone3D, navigateToTab]);
 
+  if (publicOperatorSlug) {
+    return (
+      <PublicOperatorCard
+        slug={publicOperatorSlug}
+        onClose={() => {
+          setPublicOperatorSlug('');
+          try {
+            const url = new URL(window.location.href);
+            url.searchParams.delete('operador');
+            window.history.replaceState({}, '', url.toString());
+          } catch {
+            // noop
+          }
+        }}
+      />
+    );
+  }
+
   if (restoringSession && !guestUnlocked && !authUser) {
     return (
       <div className="min-h-screen w-full bg-[#090c12] text-slate-100 flex flex-col items-center justify-center p-4">
@@ -803,6 +829,7 @@ export default function App() {
               onAccountDeleted={handleAccountDeleted}
               onSessionExpired={handleSessionExpired}
               onRequestLogin={() => setGuestUnlocked(false)}
+              onOpenPublicCard={(slug) => setPublicOperatorSlug(slug)}
             />
           </div>
         </div>
@@ -836,6 +863,7 @@ export default function App() {
                     telemetry={telemetry}
                     onSelectComponent={handleSelect}
                     explodedView={explodedView}
+                    thermalMode={thermalMode}
                     registerReset={(fn) => setResetCameraFn(() => fn)}
                   />
                 </Suspense>
@@ -900,18 +928,37 @@ export default function App() {
                 <ToolbarBtn icon={RotateCcw} label="Restablecer" onClick={resetView} />
                 <div className="w-px h-5 bg-white/[0.08]" />
                 <ToolbarBtn icon={explodedView ? Minimize2 : Maximize2} label={explodedView ? 'Colapsar' : 'Explosión'} active={explodedView} onClick={() => { setExplodedView((v) => !v); if (!explodedView && showCase) setShowCase(false); }} />
+                <ToolbarBtn icon={Flame} label={thermalMode ? 'Térmico ON' : 'Térmico'} active={thermalMode} onClick={() => setThermalMode((v) => !v)} />
                 <ToolbarBtn icon={showCase ? EyeOff : Eye} label={showCase ? 'Sin Chasis' : 'Chasis'} onClick={() => setShowCase((v) => !v)} />
                 <div className="hidden sm:block w-px h-5 bg-white/[0.08]" />
-                <button onClick={() => window.print()} className="hidden sm:flex items-center gap-1.5 text-[11px] font-semibold text-[#03160f] bg-emerald-500 hover:bg-emerald-400 px-3 py-1.5 rounded-xl shadow-[0_0_16px_rgba(16,185,129,0.28)]">
-                  <FileDown className="w-3.5 h-3.5" /> Reporte
+                <button onClick={() => openTechnicalPdfReport(telemetry, authUser)} className="hidden sm:flex items-center gap-1.5 text-[11px] font-semibold text-[#03160f] bg-emerald-500 hover:bg-emerald-400 px-3 py-1.5 rounded-xl shadow-[0_0_16px_rgba(16,185,129,0.28)]">
+                  <FileDown className="w-3.5 h-3.5" /> Reporte PDF
                 </button>
               </div>
             </div>
+
+            {thermalMode && (
+              <div className="no-print absolute bottom-4 left-4 z-10 pointer-events-auto instrument-panel rounded-xl px-3 py-2 flex items-center gap-3 text-[11px]">
+                <span className="font-semibold text-amber-300 flex items-center gap-1">
+                  <Flame className="w-3.5 h-3.5" /> Mapa Térmico 3D
+                </span>
+                <span className="flex items-center gap-1 text-emerald-300">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400" /> Óptimo
+                </span>
+                <span className="flex items-center gap-1 text-amber-300">
+                  <span className="w-2 h-2 rounded-full bg-amber-400" /> Alerta
+                </span>
+                <span className="flex items-center gap-1 text-rose-300">
+                  <span className="w-2 h-2 rounded-full bg-rose-500" /> Crítico
+                </span>
+              </div>
+            )}
           </div>
 
           <TechSidebar
             selectedComponent={selectedComponent}
             ticketData={telemetry}
+            user={authUser}
             onCloseComponent={handleSidebarAction}
           />
         </>

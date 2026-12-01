@@ -5,8 +5,12 @@
 import {
   Cpu, HardDrive, MemoryStick, MonitorPlay, Server, Zap, Wrench,
   CheckCircle2, AlertTriangle, ShieldCheck, Activity, ChevronRight,
-  Laptop, Monitor, Smartphone, Wifi, BatteryCharging, KeyRound, FileDown, Calendar,
+  Laptop, Monitor, Smartphone, Wifi, BatteryCharging, KeyRound, FileDown, Calendar, TrendingUp,
 } from 'lucide-react';
+import {
+  computeUpgradeRecommendations,
+  openTechnicalPdfReport,
+} from '../utils/upgradeAndCompare';
 
 const ICON_MAP = {
   'Procesador/Refrigeración': { icon: Cpu, color: 'text-cyan-400' },
@@ -42,7 +46,7 @@ function parseBoardFallback(placaBase = '') {
   return { modeloComercial: s || null, modeloPlaca: null };
 }
 
-export default function TechSidebar({ selectedComponent, ticketData, onCloseComponent }) {
+export default function TechSidebar({ selectedComponent, ticketData, user = null, onCloseComponent }) {
   if (!ticketData) {
     return (
       <aside className="w-full md:w-[410px] shrink-0 h-[44vh] md:h-full bg-[#101521] md:bg-[#101521]/95 md:backdrop-blur-xl border-t md:border-t-0 md:border-l border-slate-800/80 p-6">
@@ -230,10 +234,10 @@ export default function TechSidebar({ selectedComponent, ticketData, onCloseComp
             </span>
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={() => openTechnicalPdfReport(ticketData, user)}
               className="inline-flex items-center gap-1 text-[10px] font-semibold text-cyan-300 hover:text-white bg-cyan-500/10 border border-cyan-500/25 px-2 py-0.5 rounded-md"
             >
-              <FileDown className="w-3 h-3" /> Exportar Reporte
+              <FileDown className="w-3 h-3" /> Reporte PDF + QR
             </button>
           </div>
         </header>
@@ -444,6 +448,49 @@ export default function TechSidebar({ selectedComponent, ticketData, onCloseComp
                 </div>
               </div>
             )}
+
+            {/* 4B. Asistente de Upgrades Determinista */}
+            {(() => {
+              const upgrades = computeUpgradeRecommendations(ticketData);
+              if (!upgrades.length) return null;
+              return (
+                <div className="space-y-2">
+                  <h3 className="text-[10px] text-slate-400 uppercase tracking-widest font-semibold flex items-center gap-1.5">
+                    <TrendingUp className="w-3.5 h-3.5 text-emerald-400" /> Asistente de Upgrades
+                  </h3>
+                  <div className="space-y-2">
+                    {upgrades.map((u, idx) => (
+                      <div
+                        key={idx}
+                        className={`rounded-xl p-3 border text-xs space-y-1 ${
+                          u.priority === 'alta'
+                            ? 'bg-rose-500/[0.06] border-rose-500/25'
+                            : u.priority === 'media'
+                            ? 'bg-amber-500/[0.06] border-amber-500/25'
+                            : 'bg-emerald-500/[0.05] border-emerald-500/20'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-slate-100">{u.title}</span>
+                          <span
+                            className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${
+                              u.priority === 'alta'
+                                ? 'bg-rose-500/20 text-rose-300'
+                                : u.priority === 'media'
+                                ? 'bg-amber-500/20 text-amber-300'
+                                : 'bg-emerald-500/20 text-emerald-300'
+                            }`}
+                          >
+                            {u.component}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-300 leading-relaxed">{u.detail}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* 5. Puntos de Auditoría */}
             <div className="space-y-2">

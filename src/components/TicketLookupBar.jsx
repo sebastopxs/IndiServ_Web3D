@@ -14,7 +14,9 @@ import {
 import {
   Search, Laptop, Monitor, Smartphone, ArrowRight, RefreshCw, Lock, LogIn,
   ShieldAlert, Calendar, Layers, ArrowUpDown, AlertTriangle, Filter, CheckCircle2,
+  GitCompareArrows, X, BarChart3,
 } from 'lucide-react';
+import { compareTickets, computeFleetAnalytics } from '../utils/upgradeAndCompare';
 
 function classifyDevice(item) {
   const specs = item.specs_json || {};
@@ -85,6 +87,9 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin }
   const [showHoneyAlerts, setShowHoneyAlerts] = useState(false);
   const [honeyAlerts, setHoneyAlerts] = useState([]);
   const [loadingAlerts, setLoadingAlerts] = useState(false);
+  const [compareMode, setCompareMode] = useState(false);
+  const [compareIds, setCompareIds] = useState([]);
+  const [showCompareModal, setShowCompareModal] = useState(false);
 
   const ownerDni = user?.dni ? String(user.dni).trim() : '';
 
@@ -170,6 +175,26 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin }
     };
   }, [recent]);
 
+  const fleetAnalytics = useMemo(
+    () => computeFleetAnalytics(recent, classifyDevice),
+    [recent]
+  );
+
+  const comparisonResult = useMemo(() => {
+    if (compareIds.length !== 2) return null;
+    const t1 = recent.find((r) => r.id_ticket === compareIds[0]);
+    const t2 = recent.find((r) => r.id_ticket === compareIds[1]);
+    return t1 && t2 ? compareTickets(t1, t2) : null;
+  }, [compareIds, recent]);
+
+  const toggleCompareTicket = (ticketId) => {
+    setCompareIds((prev) => {
+      if (prev.includes(ticketId)) return prev.filter((id) => id !== ticketId);
+      if (prev.length >= 2) return [prev[1], ticketId];
+      return [...prev, ticketId];
+    });
+  };
+
   // Filtrar y ordenar según preferencias del usuario
   const processedTickets = useMemo(() => {
     const kw = filterText.trim().toLowerCase();
@@ -254,11 +279,23 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin }
         ? 'text-amber-300 bg-amber-500/10 border-amber-500/25'
         : 'text-rose-300 bg-rose-500/10 border-rose-500/30';
 
+    const isPicked = compareIds.includes(item.id_ticket);
+
     return (
       <button
         key={item.id_ticket}
-        onClick={() => onSelectTicket(item.id_ticket, item.share_token || '')}
-        className="w-full text-left instrument-card hover:bg-[#192235] hover:border-cyan-500/40 rounded-xl p-3.5 flex items-center justify-between gap-3"
+        onClick={() => {
+          if (compareMode) {
+            toggleCompareTicket(item.id_ticket);
+          } else {
+            onSelectTicket(item.id_ticket, item.share_token || '');
+          }
+        }}
+        className={`w-full text-left instrument-card hover:bg-[#192235] rounded-xl p-3.5 flex items-center justify-between gap-3 transition-colors ${
+          isPicked
+            ? 'border-cyan-400/70 bg-cyan-500/[0.08]'
+            : 'hover:border-cyan-500/40'
+        }`}
       >
         <div className="flex items-start gap-3 min-w-0 flex-1">
           <div
@@ -357,26 +394,73 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin }
           </form>
         </div>
 
-        {/* Resumen Global de Flota (KPIs) */}
+        {/* Resumen Global de Flota (KPIs + Analítica de Laboratorio) */}
         {ownerDni && recent.length > 0 && !showHoneyAlerts && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div className="instrument-card rounded-xl p-3">
-              <span className="text-[10px] text-slate-400 block">Reportes Totales</span>
-              <span className="text-xl font-bold font-mono text-white">{fleetStats.totalReports}</span>
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="instrument-card rounded-xl p-3">
+                <span className="text-[10px] text-slate-400 block">Reportes Totales</span>
+                <span className="text-xl font-bold font-mono text-white">{fleetStats.totalReports}</span>
+              </div>
+              <div className="instrument-card rounded-xl p-3">
+                <span className="text-[10px] text-slate-400 block">Equipos Distintos</span>
+                <span className="text-xl font-bold font-mono text-cyan-300">{fleetStats.uniqueDevices}</span>
+              </div>
+              <div className="instrument-card rounded-xl p-3">
+                <span className="text-[10px] text-slate-400 block">Con Alertas / Críticos</span>
+                <span className={`text-xl font-bold font-mono ${fleetStats.alertCount > 0 ? 'text-amber-300' : 'text-emerald-400'}`}>
+                  {fleetStats.alertCount}
+                  {fleetAnalytics.criticalCount > 0 && (
+                    <span className="text-xs text-rose-400 ml-1">({fleetAnalytics.criticalCount} crít.)</span>
+                  )}
+                </span>
+              </div>
+              <div className="instrument-card rounded-xl p-3">
+                <span className="text-[10px] text-slate-400 block">Salud Promedio</span>
+                <span className="text-xl font-bold font-mono text-emerald-400">{fleetStats.avgHealth}/100</span>
+              </div>
             </div>
-            <div className="instrument-card rounded-xl p-3">
-              <span className="text-[10px] text-slate-400 block">Equipos Distintos</span>
-              <span className="text-xl font-bold font-mono text-cyan-300">{fleetStats.uniqueDevices}</span>
-            </div>
-            <div className="instrument-card rounded-xl p-3">
-              <span className="text-[10px] text-slate-400 block">Con Alertas / Errores</span>
-              <span className={`text-xl font-bold font-mono ${fleetStats.alertCount > 0 ? 'text-amber-300' : 'text-emerald-400'}`}>
-                {fleetStats.alertCount}
-              </span>
-            </div>
-            <div className="instrument-card rounded-xl p-3">
-              <span className="text-[10px] text-slate-400 block">Salud Promedio</span>
-              <span className="text-xl font-bold font-mono text-emerald-400">{fleetStats.avgHealth}/100</span>
+
+            <div className="instrument-card rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <div className="flex flex-wrap items-center gap-3 text-slate-300">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-cyan-300">
+                  <BarChart3 className="w-3.5 h-3.5" /> Tablero de Flota:
+                </span>
+                <span className="font-mono">PC: <strong>{fleetAnalytics.counts.desktop}</strong></span>
+                <span className="font-mono">Laptop: <strong>{fleetAnalytics.counts.laptop}</strong></span>
+                <span className="font-mono">Teléfono: <strong>{fleetAnalytics.counts.phone}</strong></span>
+                <span className="text-slate-400">
+                  · Falla top: <strong className="text-amber-300">{fleetAnalytics.topFault}</strong>
+                  {fleetAnalytics.topFaultCount > 0 ? ` (${fleetAnalytics.topFaultCount})` : ''}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCompareMode((v) => !v);
+                    setCompareIds([]);
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border inline-flex items-center gap-1.5 ${
+                    compareMode
+                      ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400/45'
+                      : 'bg-[#101521] text-slate-300 border-slate-700 hover:border-cyan-400/40'
+                  }`}
+                >
+                  <GitCompareArrows className="w-3.5 h-3.5" />
+                  {compareMode ? `Comparar (${compareIds.length}/2)` : 'Comparar Antes/Después'}
+                </button>
+                {compareMode && compareIds.length === 2 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowCompareModal(true)}
+                    className="px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#03160f] text-[11px] font-bold"
+                  >
+                    Ver Comparativa
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -570,6 +654,107 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin }
           )}
         </div>
       </div>
+
+      {showCompareModal && comparisonResult && (
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+          <div className="w-full max-w-2xl max-h-[85vh] bg-[#131c2e] border border-slate-700 rounded-2xl flex flex-col overflow-hidden shadow-2xl">
+            <div className="px-5 py-4 bg-[#0f172a] border-b border-slate-800 flex items-center justify-between">
+              <div>
+                <h2 className="text-sm font-semibold text-cyan-300 flex items-center gap-1.5">
+                  <GitCompareArrows className="w-4 h-4" /> Comparativa Antes vs. Después
+                </h2>
+                <p className="text-[11px] text-slate-400 mt-0.5">{comparisonResult.verdict}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCompareModal(false)}
+                className="text-slate-400 hover:text-white p-1"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="bg-[#101521] border border-slate-800 rounded-xl p-3">
+                  <span className="text-[10px] uppercase text-slate-400 block">Antes</span>
+                  <p className="font-mono font-bold text-white truncate">{comparisonResult.before.id_ticket}</p>
+                  <p className="text-lg font-mono font-bold text-amber-300 mt-1">{comparisonResult.scoreBefore}/100</p>
+                </div>
+                <div className="bg-[#101521] border border-slate-800 rounded-xl p-3 flex flex-col justify-center items-center">
+                  <span className="text-[10px] uppercase text-slate-400">Delta de Salud</span>
+                  <span
+                    className={`text-2xl font-mono font-bold mt-1 ${
+                      comparisonResult.healthDelta > 0
+                        ? 'text-emerald-400'
+                        : comparisonResult.healthDelta < 0
+                        ? 'text-rose-400'
+                        : 'text-slate-300'
+                    }`}
+                  >
+                    {comparisonResult.healthDelta > 0 ? `+${comparisonResult.healthDelta}` : comparisonResult.healthDelta} pts
+                  </span>
+                </div>
+                <div className="bg-[#101521] border border-slate-800 rounded-xl p-3">
+                  <span className="text-[10px] uppercase text-slate-400 block">Después</span>
+                  <p className="font-mono font-bold text-white truncate">{comparisonResult.after.id_ticket}</p>
+                  <p className="text-lg font-mono font-bold text-emerald-400 mt-1">{comparisonResult.scoreAfter}/100</p>
+                </div>
+              </div>
+
+              {comparisonResult.specChanges.length > 0 && (
+                <div className="bg-[#101521] border border-slate-800 rounded-xl p-3.5 space-y-2">
+                  <h3 className="text-[11px] font-semibold uppercase text-cyan-300">Cambios de Hardware</h3>
+                  {comparisonResult.specChanges.map((ch) => (
+                    <div key={ch.label} className="text-[11px] text-slate-300 border-t border-slate-800/80 pt-1.5">
+                      <strong className="text-white">{ch.label}:</strong>{' '}
+                      <span className="text-slate-400">{ch.before}</span> →{' '}
+                      <span className="text-emerald-300">{ch.after}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="bg-emerald-500/[0.06] border border-emerald-500/25 rounded-xl p-3.5 space-y-1.5">
+                  <h3 className="text-[11px] font-semibold uppercase text-emerald-300">
+                    Alertas Resueltas ({comparisonResult.resolvedErrors.length})
+                  </h3>
+                  {comparisonResult.resolvedErrors.length === 0 ? (
+                    <p className="text-[11px] text-slate-400">Ninguna alerta cerrada entre ambos tickets.</p>
+                  ) : (
+                    comparisonResult.resolvedErrors.map((e, i) => (
+                      <p key={i} className="text-[11px] text-emerald-200">✓ {e}</p>
+                    ))
+                  )}
+                </div>
+                <div className="bg-rose-500/[0.06] border border-rose-500/25 rounded-xl p-3.5 space-y-1.5">
+                  <h3 className="text-[11px] font-semibold uppercase text-rose-300">
+                    Alertas Nuevas ({comparisonResult.newErrors.length})
+                  </h3>
+                  {comparisonResult.newErrors.length === 0 ? (
+                    <p className="text-[11px] text-slate-400">Sin nuevas alertas detectadas.</p>
+                  ) : (
+                    comparisonResult.newErrors.map((e, i) => (
+                      <p key={i} className="text-[11px] text-rose-200">⚠ {e}</p>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="p-4 bg-[#0f172a] border-t border-slate-800 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowCompareModal(false)}
+                className="px-4 py-2 rounded-lg text-xs font-medium text-slate-200 bg-slate-800 hover:bg-slate-700"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

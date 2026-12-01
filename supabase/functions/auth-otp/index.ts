@@ -910,6 +910,16 @@ Deno.serve(async (req: Request) => {
           avatar_data: prof.avatar_data || null,
           banner_data: prof.banner_data || null,
           rol: profRol,
+          bio: prof.bio || "",
+          operator_status: prof.operator_status || "online",
+          public_profile_enabled: Boolean(prof.public_profile_enabled),
+          public_slug: prof.public_slug || null,
+          equipped_frame: prof.equipped_frame || "frame_none",
+          equipped_overlay: prof.equipped_overlay || "overlay_none",
+          equipped_theme: prof.equipped_theme || "theme_emerald",
+          equipped_badge: prof.equipped_badge || "badge_none",
+          plan_tier: prof.plan_tier || "free",
+          owned_items: Array.isArray(prof.owned_items) ? prof.owned_items : [],
           dispositivos_confiables: prof.dispositivos_confiables ?? 0,
           tickets_count: prof.tickets_count ?? 0,
         },
@@ -974,6 +984,167 @@ Deno.serve(async (req: Request) => {
         return json({ ok: false, error: upd?.error || "No se pudo actualizar el banner de perfil." }, 500);
       }
       return json({ ok: true, banner_data: upd.banner_data || null });
+    }
+
+    // -------------------------------------------------------------------------
+    // 2C-3. PROFILE UPDATE LIVE & COSMETICS (Valida propiedad en user_entitlements)
+    // -------------------------------------------------------------------------
+    if (action === "profile_update_live") {
+      const sess = await requireActiveSession(admin, body);
+      if (!sess.ok) {
+        return json({ ok: false, session_expired: true, error: "Sesión expirada. Vuelva a iniciar sesión." }, 401);
+      }
+      const { data: rlLive } = await admin.rpc("consumir_rate_limit", {
+        p_key: `profile_live:${sess.dni}`,
+        p_window_sec: 300,
+        p_max_hits: 20,
+      });
+      if (rlLive && rlLive.allowed === false) {
+        return json({ ok: false, error: `Demasiados cambios de perfil. Espera ${rlLive.wait_sec || 60} s.` }, 429);
+      }
+
+      const rpcArgs: Record<string, unknown> = {
+        p_dni: sess.dni,
+        p_nickname: body?.nickname !== undefined ? String(body.nickname).trim().slice(0, 40) : null,
+        p_bio: body?.bio !== undefined ? String(body.bio).trim().slice(0, 160) : null,
+        p_operator_status: body?.operator_status !== undefined ? String(body.operator_status).trim().toLowerCase() : null,
+        p_public_profile_enabled:
+          typeof body?.public_profile_enabled === "boolean" ? body.public_profile_enabled : null,
+        p_public_slug: body?.public_slug !== undefined ? String(body.public_slug || "").trim().toLowerCase() : null,
+        p_equipped_frame: body?.equipped_frame !== undefined ? String(body.equipped_frame).trim() : null,
+        p_equipped_overlay: body?.equipped_overlay !== undefined ? String(body.equipped_overlay).trim() : null,
+        p_equipped_theme: body?.equipped_theme !== undefined ? String(body.equipped_theme).trim() : null,
+        p_equipped_badge: body?.equipped_badge !== undefined ? String(body.equipped_badge).trim() : null,
+      };
+      const { data: upd, error: updErr } = await admin.rpc("actualizar_perfil_vivo", rpcArgs);
+      if (updErr || !upd?.ok) {
+        const status = upd?.forbidden ? 403 : upd?.conflict ? 409 : 400;
+        return json({ ok: false, forbidden: Boolean(upd?.forbidden), error: upd?.error || "No se pudo actualizar el perfil." }, status);
+      }
+      return json({ ok: true, profile: upd.profile });
+    }
+
+    // -------------------------------------------------------------------------
+    // 2C-4. STORE CATALOG, VOUCHER REDEMPTION & ADMIN VOUCHER ISSUER (ANTIFRAUDE)
+    // -------------------------------------------------------------------------
+    if (action === "store_get_catalog") {
+      const sess = await requireActiveSession(admin, body);
+      if (!sess.ok) {
+        return json({ ok: false, session_expired: true, error: "Sesión expirada. Vuelva a iniciar sesión." }, 401);
+      }
+      const { data: st, error: stErr } = await admin.rpc("listar_catalogo_y_inventario", {
+        p_dni: sess.dni,
+      });
+      if (stErr || !st?.ok) {
+        return json({ ok: false, error: "No se pudo cargar el catálogo cosmético." }, 500);
+      }
+      return json({
+        ok: true,
+        catalog: st.catalog || [],
+        owned_items: st.owned_items || [],
+        plan_tier: st.plan_tier || "free",
+      });
+    }
+
+    if (action === "store_redeem_voucher") {
+      const sess = await requireActiveSession(admin, body);
+      if (!sess.ok) {
+        return json({ ok: false, session_expired: true, error: "Sesión expirada. Vuelva a iniciar sesión." }, 401);
+      }
+      if (!otpPepper || otpPepper.length < 16) {
+        return json({ ok: false, error: "Configuración criptográfica incompleta en servidor." }, 500);
+      }
+      const { data: rlVouch } = await admin.rpc("consumir_rate_limit", {
+        p_key: `voucher_redeem:${sess.dni}`,
+        p_window_sec: 900,
+        p_max_hits: 5,
+      });
+      if (rlVouch && rlVouch.allowed === false) {
+        return json({ ok: false, error: `Demasiados intentos de canje. Espera ${rlVouch.wait_sec || 60} s.` }, 429);
+      }
+      const rawCode = String(body?.code || "").trim().toUpperCase().replace(/\s+/g, "");
+      if (!/^[A-Z0-9-]{8,48}$/.test(rawCode)) {
+        return json({ ok: false, error: "Formato de código inválido." }, 400);
+      }
+      const voucherHash = await computeOtpHmac(otpPepper, "voucher_v1", "store", "redeem", rawCode);
+      const { data: red, error: redErr } = await admin.rpc("canjear_voucher_cosmetico", {
+        p_dni: sess.dni,
+        p_voucher_hash: voucherHash,
+      });
+      if (redErr || !red?.ok) {
+        return json({ ok: false, error: red?.error || "Código inválido, expirado o ya utilizado." }, 400);
+      }
+      return json({
+        ok: true,
+        item_id: red.item_id,
+        nombre: red.nombre,
+        category: red.category,
+        plan_tier: red.plan_tier || null,
+      });
+    }
+
+    if (action === "admin_issue_voucher") {
+      const sess = await requireActiveSession(admin, body);
+      if (!sess.ok) {
+        return json({ ok: false, session_expired: true, error: "Sesión expirada. Vuelva a iniciar sesión." }, 401);
+      }
+      const isEnvAdmin = getEnvAdminDnis().has(sess.dni);
+      if (sess.rol !== "admin" && !isEnvAdmin) {
+        return json({ ok: false, forbidden: true, error: "Solo administradores pueden emitir códigos." }, 403);
+      }
+      if (!otpPepper || otpPepper.length < 16) {
+        return json({ ok: false, error: "Configuración criptográfica incompleta en servidor." }, 500);
+      }
+      const itemId = String(body?.item_id || "").trim();
+      const expiresDays = Math.max(1, Math.min(365, Number(body?.expires_days || 30)));
+      const note = String(body?.note || "").trim().slice(0, 160);
+      const rand = generateSessionToken256().slice(0, 16).toUpperCase();
+      const plainCode = `IND-${rand.slice(0, 4)}-${rand.slice(4, 8)}-${rand.slice(8, 12)}-${rand.slice(12, 16)}`;
+      const voucherHash = await computeOtpHmac(otpPepper, "voucher_v1", "store", "redeem", plainCode);
+      const { data: issued, error: issErr } = await admin.rpc("emitir_voucher_cosmetico", {
+        p_admin_dni: sess.dni,
+        p_item_id: itemId,
+        p_voucher_hash: voucherHash,
+        p_expires_days: expiresDays,
+        p_note: note,
+        p_allow_env_admin: isEnvAdmin,
+      });
+      if (issErr || !issued?.ok) {
+        return json({ ok: false, error: issued?.error || "No se pudo emitir el código." }, issued?.forbidden ? 403 : 400);
+      }
+      return json({
+        ok: true,
+        code: plainCode,
+        item_id: issued.item_id,
+        nombre: issued.nombre,
+        category: issued.category,
+        expires_days: issued.expires_days,
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 2C-5. PUBLIC OPERATOR CARD (Solo identidad visual opcional; CERO DNI/correo/3D)
+    // -------------------------------------------------------------------------
+    if (action === "public_profile_get") {
+      const { data: rlPubProf } = await admin.rpc("consumir_rate_limit", {
+        p_key: `pub_prof:${ip}`,
+        p_window_sec: 60,
+        p_max_hits: 20,
+      });
+      if (rlPubProf && rlPubProf.allowed === false) {
+        return json({ ok: false, error: `Demasiadas consultas. Espera ${rlPubProf.wait_sec || 60} s.` }, 429);
+      }
+      const slug = String(body?.slug || "").trim().toLowerCase();
+      if (!/^[a-z0-9][a-z0-9_-]{2,27}$/.test(slug)) {
+        return json({ ok: false, error: "Perfil público no encontrado." }, 404);
+      }
+      const { data: pubRes, error: pubErr } = await admin.rpc("consultar_perfil_publico", {
+        p_slug: slug,
+      });
+      if (pubErr || !pubRes?.ok) {
+        return json({ ok: false, error: pubRes?.error || "Perfil público no disponible." }, 404);
+      }
+      return json({ ok: true, profile: pubRes.profile });
     }
 
     // -------------------------------------------------------------------------

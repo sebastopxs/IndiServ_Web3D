@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
+import { Color } from 'three';
 
 /**
  * HardwareAssembler
@@ -97,9 +98,29 @@ function detectCategory(object) {
   return { category: 'Placa Base', nodeName: object.name || 'node' };
 }
 
-function SceneMesh({ modelPath, telemetry, onSelect, explodedView }) {
+const THERMAL_COLORS = {
+  ok: { hex: '#10b981', intensity: 0.28 },
+  warn: { hex: '#f59e0b', intensity: 0.62 },
+  crit: { hex: '#ef4444', intensity: 0.95 },
+};
+
+function computeCategorySeverity(category, telemetry) {
+  const comp = telemetry?.components?.[category] || {};
+  const text = `${comp.diagnostic || ''} ${comp.recommendation || ''}`.toLowerCase();
+  const critKeys = ['crític', 'critic', 'sobrecalent', 'falla', 'dañad', 'throttling', 'error grave', 'peligro', 'riesgo alto', 'sectores', 'saturado', '95%', '98%'];
+  const warnKeys = ['atención', 'atencion', 'advertencia', 'elevad', 'alto', 'lento', 'desgaste', 'revisar', 'temperatura', '85%', '80%', 'cuello'];
+  if (critKeys.some((k) => text.includes(k))) return 'crit';
+  if (warnKeys.some((k) => text.includes(k))) return 'warn';
+  const score = Number(telemetry?.health_score ?? 100);
+  if (score < 60) return 'crit';
+  if (score < 80) return 'warn';
+  return 'ok';
+}
+
+function SceneMesh({ modelPath, telemetry, onSelect, explodedView, thermalMode }) {
   const { scene } = useGLTF(modelPath);
   const settledRef = useRef(false);
+  const origMaterialsRef = useRef(new WeakMap());
 
   const animatableMeshes = useMemo(() => {
     const meshes = [];
@@ -123,6 +144,51 @@ function SceneMesh({ modelPath, telemetry, onSelect, explodedView }) {
   useEffect(() => {
     settledRef.current = false;
   }, [explodedView, animatableMeshes]);
+
+  useEffect(() => {
+    const origMap = origMaterialsRef.current;
+    const clonesToDispose = [];
+    const touched = [];
+
+    scene.traverse((child) => {
+      if (!child.isMesh) return;
+      if (!origMap.has(child)) {
+        origMap.set(child, child.material);
+      }
+      const origMat = origMap.get(child);
+      if (!thermalMode) {
+        child.material = origMat;
+        return;
+      }
+      const { category } = detectCategory(child);
+      const sev = computeCategorySeverity(category, telemetry);
+      const spec = THERMAL_COLORS[sev] || THERMAL_COLORS.ok;
+      const tintMat = (m) => {
+        if (!m || typeof m.clone !== 'function') return m;
+        const cloned = m.clone();
+        if (cloned.emissive) {
+          cloned.emissive = new Color(spec.hex);
+          cloned.emissiveIntensity = spec.intensity;
+        }
+        clonesToDispose.push(cloned);
+        return cloned;
+      };
+      child.material = Array.isArray(origMat) ? origMat.map(tintMat) : tintMat(origMat);
+      touched.push(child);
+    });
+
+    return () => {
+      for (let i = 0; i < touched.length; i++) {
+        const child = touched[i];
+        if (origMap.has(child)) {
+          child.material = origMap.get(child);
+        }
+      }
+      for (let i = 0; i < clonesToDispose.length; i++) {
+        clonesToDispose[i]?.dispose?.();
+      }
+    };
+  }, [thermalMode, scene, telemetry]);
 
   useFrame((_, delta) => {
     if (settledRef.current) return;
@@ -160,7 +226,7 @@ function SceneMesh({ modelPath, telemetry, onSelect, explodedView }) {
   );
 }
 
-export default function HardwareAssembler({ profile, telemetry, onSelect, explodedView }) {
+export default function HardwareAssembler({ profile, telemetry, onSelect, explodedView, thermalMode = false }) {
   const targetModelPath = resolveModelPath(profile, telemetry);
 
   return (
@@ -174,6 +240,7 @@ export default function HardwareAssembler({ profile, telemetry, onSelect, explod
           telemetry={telemetry}
           onSelect={onSelect}
           explodedView={explodedView}
+          thermalMode={thermalMode}
         />
       )}
     >
@@ -183,6 +250,7 @@ export default function HardwareAssembler({ profile, telemetry, onSelect, explod
         telemetry={telemetry}
         onSelect={onSelect}
         explodedView={explodedView}
+        thermalMode={thermalMode}
       />
     </ModelFallbackBoundary>
   );

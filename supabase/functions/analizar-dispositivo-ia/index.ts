@@ -67,6 +67,75 @@ interface TelemetryInput {
   isRooted?: boolean;
   isEmulator?: boolean;
   os?: string;
+  // Campos Desktop (Windows/Linux PC & Laptop)
+  tipo_equipo?: string;
+  cpu?: string;
+  ram?: string;
+  almacenamiento?: string;
+  placa_base?: string;
+  refrigeracion?: string;
+  health_score?: number;
+  cpu_temp_c?: number | null;
+  gpu_temp_c?: number | null;
+  ram_usage_pct?: number | null;
+  disk_usage_pct?: number | null;
+  smart_status?: string;
+}
+
+function buildDesktopHeuristicFallback(t: TelemetryInput) {
+  const equipo = `${t.tipo_equipo || "PC"} · ${t.placa_base || t.model || "Equipo Windows"}`.trim();
+  const score = Number.isFinite(Number(t.health_score)) ? Number(t.health_score) : 85;
+  const cpuTemp = Number(t.cpu_temp_c || 0);
+  const diskPct = Number(t.disk_usage_pct || 0);
+  const ramPct = Number(t.ram_usage_pct || 0);
+  const smartAlert = String(t.smart_status || "").toLowerCase().includes("riesgo") ||
+    String(t.smart_status || "").toLowerCase().includes("fall");
+
+  let veredicto = "Equipo Óptimo y Equilibrado";
+  if (smartAlert || cpuTemp >= 88 || score < 60) {
+    veredicto = "Alerta Térmica o de Hardware";
+  } else if (diskPct >= 85 || ramPct >= 85 || score < 80) {
+    veredicto = "Cuello de Botella / Mejorable";
+  }
+
+  return {
+    origen: "heuristica",
+    nombre_comercial: equipo.slice(0, 110),
+    anio_lanzamiento: "Desktop",
+    veredicto,
+    confianza_pct: 82,
+    resumen:
+      `Auditoría heurística Desktop para ${t.cpu || "CPU Windows"} con ${t.ram || "RAM N/D"} y ${t.gpu || "GPU N/D"} (Salud: ${score}/100). ` +
+      (veredicto === "Alerta Térmica o de Hardware"
+        ? "Se detectaron señales térmicas, SMART o de salud crítica que requieren mantenimiento prioritario."
+        : veredicto === "Cuello de Botella / Mejorable"
+        ? "El equipo opera estable pero presenta saturación de memoria o disco con margen claro de upgrade."
+        : "No se observan cuellos de botella severos ni anomalías críticas en la telemetría reportada."),
+    componentes: [
+      {
+        parte: "CPU y Refrigeración",
+        estado: cpuTemp >= 88 ? "Alerta" : cpuTemp >= 78 ? "Advertencia" : "Coherente",
+        detalle: `${t.cpu || "N/D"} · ${t.refrigeracion || "Refrigeración estándar"}${cpuTemp > 0 ? ` (${cpuTemp}°C)` : ""}`,
+      },
+      {
+        parte: "Memoria RAM",
+        estado: ramPct >= 90 ? "Alerta" : ramPct >= 80 ? "Advertencia" : "Coherente",
+        detalle: `${t.ram || "N/D"}${ramPct > 0 ? ` · Uso actual ${ramPct}%` : ""}`,
+      },
+      {
+        parte: "Tarjeta Gráfica",
+        estado: Number(t.gpu_temp_c || 0) >= 86 ? "Alerta" : "Coherente",
+        detalle: `${t.gpu || "Gráficos integrados/dedicados"}${t.gpu_temp_c ? ` (${t.gpu_temp_c}°C)` : ""}`,
+      },
+      {
+        parte: "Almacenamiento y SMART",
+        estado: smartAlert || diskPct >= 92 ? "Alerta" : diskPct >= 85 ? "Advertencia" : "Coherente",
+        detalle: `${t.almacenamiento || "N/D"}${diskPct > 0 ? ` · Ocupación ${diskPct}%` : ""} · SMART: ${t.smart_status || "OK"}`,
+      },
+    ],
+    nota_fisica:
+      "La auditoría evalúa sensores y telemetría reportada por Windows/WMI; la pasta térmica reseca, polvo físico o degradación de capacitores en PSU requieren inspección física.",
+  };
 }
 
 function buildHeuristicFallback(t: TelemetryInput) {
@@ -182,6 +251,9 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    const platform = String(body?.platform || "android").trim().toLowerCase() === "desktop"
+      ? "desktop"
+      : "android";
     const rawTelemetry: Record<string, unknown> = body?.telemetry || {};
 
     // Sanitizar y truncar campos de texto antes de interpolar en el prompt
@@ -194,15 +266,44 @@ Deno.serve(async (req: Request) => {
       }
     }
     const apiKey = Deno.env.get("GEMINI_API_KEY");
+    const runFallback = () =>
+      platform === "desktop"
+        ? buildDesktopHeuristicFallback(telemetry)
+        : buildHeuristicFallback(telemetry);
 
     if (!apiKey) {
-      return new Response(JSON.stringify(buildHeuristicFallback(telemetry)), {
+      return new Response(JSON.stringify(runFallback()), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
         status: 200,
       });
     }
 
-    const systemPrompt = `Eres un auditor forense de hardware móvil Android (año actual: 2026; Android 15, 16 y 17 son versiones oficiales vigentes).
+    const desktopSystemPrompt = `Eres un auditor forense de hardware PC y Laptop (Windows/Linux, año actual: 2026).
+Recibirás telemetría real de un equipo de escritorio o portátil.
+1. Evalúa equilibrio CPU/RAM/GPU/Almacenamiento, cuellos de botella reales, salud térmica y estado SMART.
+2. Identifica una recomendación concreta de mantenimiento o mejora (upgrade) priorizada por impacto real.
+3. Veredicto permitido (elige exactamente uno):
+   - "Equipo Óptimo y Equilibrado": sin alertas térmicas/SMART ni saturación grave.
+   - "Cuello de Botella / Mejorable": RAM/disco saturados, HDD mecánico como disco principal o desequilibrio GPU/CPU.
+   - "Alerta Térmica o de Hardware": temperaturas críticas (>= 88°C), riesgo SMART o salud global < 60.
+
+Responde EXCLUSIVAMENTE un objeto JSON válido con esta estructura exacta:
+{
+  "nombre_comercial": "string",
+  "anio_lanzamiento": "string",
+  "veredicto": "Equipo Óptimo y Equilibrado" | "Cuello de Botella / Mejorable" | "Alerta Térmica o de Hardware",
+  "confianza_pct": number,
+  "resumen": "string",
+  "componentes": [
+    { "parte": "CPU y Refrigeración", "estado": "Coherente" | "Advertencia" | "Alerta", "detalle": "string" },
+    { "parte": "Memoria RAM", "estado": "Coherente" | "Advertencia" | "Alerta", "detalle": "string" },
+    { "parte": "Tarjeta Gráfica", "estado": "Coherente" | "Advertencia" | "Alerta", "detalle": "string" },
+    { "parte": "Almacenamiento y SMART", "estado": "Coherente" | "Advertencia" | "Alerta", "detalle": "string" }
+  ],
+  "nota_fisica": "string"
+}`;
+
+    const androidSystemPrompt = `Eres un auditor forense de hardware móvil Android (año actual: 2026; Android 15, 16 y 17 son versiones oficiales vigentes).
 Recibirás telemetría nativa real de un teléfono Android.
 1. Identifica el NOMBRE COMERCIAL EXACTO del modelo a partir de manufacturer, brand, model, board y SoC (ej: SM-S938B -> "Samsung Galaxy S25 Ultra", 2312DRA50G -> "Redmi Note 13 Pro 5G").
 2. Compara las especificaciones de HARDWARE detectadas (SoC, núcleos, RAM, almacenamiento, GPU, pantalla/Hz) contra las variantes oficiales de ese modelo. Ten en cuenta que la RAM útil reportada por Android suele ser ~0.5 a 1.5 GB menor que la nominal (ej. 12 GB nominales reportan ~11.1 GB) y el almacenamiento útil es menor al nominal por particiones del sistema (ej. 256 GB reportan ~220-240 GB, 128 GB reportan ~105-115 GB); eso es completamente NORMAL y NO es una anomalía.
@@ -230,6 +331,7 @@ Responde EXCLUSIVAMENTE un objeto JSON válido con esta estructura exacta:
   ],
   "nota_fisica": "string"
 }`;
+    const systemPrompt = platform === "desktop" ? desktopSystemPrompt : androidSystemPrompt;
 
     const cleanKey = apiKey.trim();
     const modelsToTry = [
@@ -290,7 +392,7 @@ Responde EXCLUSIVAMENTE un objeto JSON válido con esta estructura exacta:
     }
 
     if (!gData) {
-      const fb = buildHeuristicFallback(telemetry);
+      const fb = runFallback();
       return new Response(
         JSON.stringify({ ...fb, aviso_ia: `Gemini HTTP ${lastStatus}; se aplicó auditoría heurística.` }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 },
@@ -300,13 +402,19 @@ Responde EXCLUSIVAMENTE un objeto JSON válido con esta estructura exacta:
     const parsed = JSON.parse(rawText);
 
     // Whitelist estricto del esquema de respuesta IA (defensa ante prompt injection / campos inesperados)
-    const allowedVerdicts = new Set([
-      "Original Coherente",
-      "Software/Bootloader Modificado",
-      "Sospecha de Clon / Alteración",
-    ]);
+    const allowedVerdicts = platform === "desktop"
+      ? new Set([
+          "Equipo Óptimo y Equilibrado",
+          "Cuello de Botella / Mejorable",
+          "Alerta Térmica o de Hardware",
+        ])
+      : new Set([
+          "Original Coherente",
+          "Software/Bootloader Modificado",
+          "Sospecha de Clon / Alteración",
+        ]);
     const allowedStates = new Set(["Coherente", "Advertencia", "Alerta"]);
-    const fbSafe = buildHeuristicFallback(telemetry);
+    const fbSafe = runFallback();
     const rawComps = Array.isArray(parsed?.componentes) ? parsed.componentes.slice(0, 8) : [];
     const safeComps = rawComps
       .filter((c: unknown) => c && typeof c === "object")

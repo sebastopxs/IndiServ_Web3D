@@ -76,7 +76,7 @@ function CameraReset({ onReset }) {
   return null;
 }
 
-export default function ChassisScene({ profile, telemetry, onSelectComponent, explodedView, registerReset }) {
+export default function ChassisScene({ profile, telemetry, onSelectComponent, explodedView, thermalMode = false, registerReset }) {
   const controlsRef = useRef();
   const isMobilePerf = useMemo(() => {
     try {
@@ -119,6 +119,7 @@ export default function ChassisScene({ profile, telemetry, onSelectComponent, ex
                   telemetry={telemetry}
                   onSelect={onSelectComponent}
                   explodedView={explodedView}
+                  thermalMode={thermalMode}
                 />
               </Center>
             </FocusWrapper>
