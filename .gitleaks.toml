@@ -6,6 +6,7 @@ description = "Permitir claves públicas publishable de Supabase, honeytokens in
 paths = [
   '''^\.env\.example$''',
   '''(^|/)_TEMPLATE/\.env\.example$''',
+  '''^public/draco/(draco_decoder\.js|draco_wasm_wrapper\.js|draco_decoder\.wasm)$''',
 ]
 regexes = [
   '''sb_publishable_[A-Za-z0-9_-]+''',
