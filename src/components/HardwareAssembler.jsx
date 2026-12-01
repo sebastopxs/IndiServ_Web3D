@@ -15,6 +15,13 @@ import { useGLTF } from '@react-three/drei';
 const DESKTOP_MODEL_PATH = '/models/pc-opt.glb';
 const LAPTOP_MODEL_PATH = '/models/laptop-opt.glb';
 const PHONE_MODEL_PATH = '/models/phone-opt.glb';
+const DRACO_DECODER_PATH = '/draco/';
+
+try {
+  useGLTF.setDecoderPath(DRACO_DECODER_PATH);
+} catch {
+  // Ignorar si el entorno no inicializó el cargador aún
+}
 
 const CATEGORY_KEYWORDS = [
   { category: 'Memoria RAM',             keys: ['ram', 'dimm', 'sodimm', 'lpddr', 'memory'] },

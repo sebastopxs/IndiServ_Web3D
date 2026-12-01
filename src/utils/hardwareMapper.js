@@ -103,12 +103,16 @@ export function mapTelemetryTo3DProfile(telemetry) {
       hwFingerprint.includes('arm64-v8a') ||
       /\bufs\s*[234]\./i.test(hwFingerprint);
 
+    const cpuFingerprint = `${telemetry.cpu || ''}`.toLowerCase();
     const hasMobileSignature =
       hwFingerprint.includes('laptop') ||
       hwFingerprint.includes('notebook') ||
-      hwFingerprint.includes('portable') ||
-      hwFingerprint.includes('mobile') ||
       hwFingerprint.includes('lnvnb') ||
+      hwFingerprint.includes('thinkpad') ||
+      hwFingerprint.includes('ideapad') ||
+      hwFingerprint.includes('macbook') ||
+      hwFingerprint.includes('zenbook') ||
+      hwFingerprint.includes('vivobook') ||
       hwFingerprint.includes('fa506') ||
       hwFingerprint.includes('fx505') ||
       hwFingerprint.includes('fx506') ||
@@ -118,7 +122,7 @@ export function mapTelemetryTo3DProfile(telemetry) {
       hwFingerprint.includes('sodimm') ||
       hwFingerprint.includes('so-dimm') ||
       hwFingerprint.includes('lpddr') ||
-      /\b\d{4,5}(?:hs|hx|h|u|g[1-7])\b/i.test(hwFingerprint);
+      /\b\d{4,5}(?:hs|hx|h|u|g[1-7])\b/i.test(cpuFingerprint);
 
     if (hasPhoneSignature) {
       tipoEquipo = 'phone';
