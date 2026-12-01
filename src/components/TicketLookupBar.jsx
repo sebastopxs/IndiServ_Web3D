@@ -3,7 +3,7 @@
  * Permite buscar por ID, filtrar por tipo/errores, ordenar a elección del usuario y agrupar por Fecha o Dispositivo.
  */
 
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import {
   isHoneyTicket,
   triggerHoneytokenAlert,
@@ -121,7 +121,9 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin }
   }, [ownerDni]);
 
   useEffect(() => {
-    fetchMyTickets();
+    queueMicrotask(() => {
+      fetchMyTickets();
+    });
   }, [fetchMyTickets]);
 
   const handleSubmit = (e) => {

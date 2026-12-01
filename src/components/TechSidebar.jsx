@@ -2,7 +2,6 @@
  * TechSidebar.jsx — Reporte Global Completo del Equipo (Identidad, BIOS, SO, Licencia, Hardware, Red/Batería y Errores).
  */
 
-import React from 'react';
 import {
   Cpu, HardDrive, MemoryStick, MonitorPlay, Server, Zap, Wrench,
   CheckCircle2, AlertTriangle, ShieldCheck, Activity, ChevronRight,

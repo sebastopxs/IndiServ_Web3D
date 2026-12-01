@@ -2,7 +2,7 @@
  * MobileScannerView.jsx — Vista de telemetría nativa Android, perfil CPU-Z, auditoría IA y Micro-Stress Test.
  */
 
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Device } from '@capacitor/device';
 import { Network } from '@capacitor/network';
@@ -16,8 +16,8 @@ import {
   saveCachedAiIdentity,
 } from '../utils/hardwareCatalog';
 import {
-  Cpu, BatteryCharging, Wifi, Smartphone, MonitorPlay, Play, Square,
-  Activity, RefreshCw, HardDrive, MemoryStick, ShieldCheck, Thermometer,
+  Cpu, BatteryCharging, Wifi, MonitorPlay, Play, Square,
+  Activity, RefreshCw, HardDrive, MemoryStick, Thermometer,
   Sparkles, CheckCircle2, AlertTriangle, ShieldAlert, Box, Zap, Stethoscope, Snowflake,
   CloudUpload,
 } from 'lucide-react';
@@ -124,19 +124,27 @@ export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D
 
       try {
         devInfo = await Device.getInfo();
-      } catch {}
+      } catch {
+        /* ignore device info */
+      }
       try {
         battInfo = await Device.getBatteryInfo();
-      } catch {}
+      } catch {
+        /* ignore battery info */
+      }
       try {
         netInfo = await Network.getStatus();
-      } catch {}
+      } catch {
+        /* ignore network status */
+      }
 
       if (battInfo.batteryLevel == null && navigator.getBattery) {
         try {
           const b = await navigator.getBattery();
           battInfo = { batteryLevel: b.level, isCharging: b.charging };
-        } catch {}
+        } catch {
+          /* ignore web battery */
+        }
       }
 
       const gpu = detectWebGLGpu();
@@ -298,8 +306,26 @@ export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D
     }
   };
 
+  const stopStress = () => {
+    workersRef.current.forEach((w) => {
+      try {
+        w.terminate();
+      } catch {
+        /* ignore worker termination */
+      }
+    });
+    workersRef.current = [];
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    setStressRunning(false);
+  };
+
   useEffect(() => {
-    scanDevice();
+    queueMicrotask(() => {
+      scanDevice();
+    });
     return () => stopStress();
   }, []);
 
@@ -404,20 +430,6 @@ export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D
     } finally {
       setAiLoading(false);
     }
-  };
-
-  const stopStress = () => {
-    workersRef.current.forEach((w) => {
-      try {
-        w.terminate();
-      } catch {}
-    });
-    workersRef.current = [];
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-      timerRef.current = null;
-    }
-    setStressRunning(false);
   };
 
   const startStress = () => {

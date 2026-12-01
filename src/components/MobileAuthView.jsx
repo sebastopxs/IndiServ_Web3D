@@ -2,7 +2,7 @@
  * MobileAuthView.jsx — Pantalla de inicio de sesión y registro validado contra padrón UNMSM en Supabase.
  */
 
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { POLITICA_PRIVACIDAD_TEXTO, VERSION_POLITICA } from '../utils/legalPolicy';
 import {
   checkLoginRateLimit,
@@ -111,11 +111,13 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
 
   useEffect(() => {
     if (initialNotice) {
-      if (initialNotice.startsWith('Cuenta eliminada')) {
-        setSuccess(initialNotice);
-      } else {
-        setError(initialNotice);
-      }
+      queueMicrotask(() => {
+        if (initialNotice.startsWith('Cuenta eliminada')) {
+          setSuccess(initialNotice);
+        } else {
+          setError(initialNotice);
+        }
+      });
     }
   }, [initialNotice]);
 

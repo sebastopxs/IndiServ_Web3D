@@ -4,7 +4,7 @@
  * con doble factor OTP por Brevo, eliminar cuenta + tickets en cascada y revisar la Política v2.0.
  */
 
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   User,
   Camera,
@@ -296,7 +296,9 @@ export default function MobileAccountView({
 
   useEffect(() => {
     if (openSection === 'devices' && user) {
-      loadTrustedDevices();
+      queueMicrotask(() => {
+        loadTrustedDevices();
+      });
     }
   }, [openSection, user?.dni]);
 

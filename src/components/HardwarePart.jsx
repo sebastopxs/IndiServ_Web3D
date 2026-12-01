@@ -22,13 +22,7 @@ export default function HardwarePart({ file, partData, onSelect, position = [0, 
 }
 
 function PartMesh({ file, partData, onSelect }) {
-  let gltf = null;
-  try {
-    gltf = useGLTF(file);
-  } catch (e) {
-    console.warn(`[HardwarePart] Asset not found: ${file}`);
-    return null;
-  }
+  const gltf = useGLTF(file);
 
   useMemo(() => {
     if (gltf?.scene) {

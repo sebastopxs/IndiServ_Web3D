@@ -51,6 +51,9 @@ jobs:
       - name: Instalar dependencias npm
         run: npm ci
 
+      - name: Verificar calidad y seguridad estática (ESLint)
+        run: npm run lint
+
       - name: Compilar aplicación Web (Vite)
         run: npm run build
 

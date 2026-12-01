@@ -15,7 +15,6 @@ import TicketLookupBar from './components/TicketLookupBar';
 
 const ChassisScene = lazy(() => import('./components/ChassisScene'));
 import { mapTelemetryTo3DProfile } from './utils/hardwareMapper';
-import { supabase } from './supabaseClient';
 import {
   installBrowserConsoleHoneypot,
   isHoneyTicket,
@@ -325,6 +324,10 @@ export default function App() {
     };
   }, [hasWebOAuthCallback]);
 
+  const [activeTab, setActiveTab] = useState(isNativeApp && !initialTicketParam ? 'scanner' : '3d');
+  const [tabHistory, setTabHistory] = useState([]);
+  const [mobileDeviceInfo, setMobileDeviceInfo] = useState(null);
+
   const handleLogout = useCallback(() => {
     const saved = loadSessionToken();
     clearSessionToken();
@@ -362,9 +365,6 @@ export default function App() {
   const handleUserUpdated = useCallback((patch) => {
     setAuthUser((prev) => (prev ? { ...prev, ...patch } : prev));
   }, []);
-  const [activeTab, setActiveTab] = useState(isNativeApp && !initialTicketParam ? 'scanner' : '3d');
-  const [tabHistory, setTabHistory] = useState([]);
-  const [mobileDeviceInfo, setMobileDeviceInfo] = useState(null);
 
   const navigateToTab = useCallback((nextTab) => {
     setActiveTab((prev) => {
@@ -500,7 +500,9 @@ export default function App() {
       );
     }
 
-    loadTicketById(ticketParam, tipoParam, stParam);
+    queueMicrotask(() => {
+      loadTicketById(ticketParam, tipoParam, stParam);
+    });
   }, [loadTicketById]);
 
   const handleSelectTicketFromMobile = useCallback(async (idTicket, shareToken = '') => {

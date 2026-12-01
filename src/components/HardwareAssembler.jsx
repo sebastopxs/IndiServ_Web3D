@@ -32,7 +32,7 @@ const CATEGORY_KEYWORDS = [
   { category: 'Fuente de Poder',         keys: ['power', 'psu', 'supply', 'cable', 'wire', 'battery', 'bateria', 'adapter', 'usb'] },
 ];
 
-export function resolveModelPath(profile, telemetry) {
+function resolveModelPath(profile, telemetry) {
   if (profile?.model_file) {
     return profile.model_file;
   }
@@ -97,7 +97,7 @@ function detectCategory(object) {
   return { category: 'Placa Base', nodeName: object.name || 'node' };
 }
 
-function SceneMesh({ modelPath, profile, telemetry, onSelect, explodedView }) {
+function SceneMesh({ modelPath, telemetry, onSelect, explodedView }) {
   const { scene } = useGLTF(modelPath);
   const settledRef = useRef(false);
 

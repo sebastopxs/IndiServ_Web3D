@@ -2,7 +2,7 @@
  * ChassisScene.jsx — Escena WebGL (React Three Fiber) con iluminación, cámara, sombras y controles orbitales.
  */
 
-import React, { Suspense, useRef, useEffect, useMemo } from 'react';
+import { Suspense, useRef, useEffect, useMemo } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, Environment, Lightformer, Bounds, ContactShadows, useBounds, Center, Html, useProgress, Grid } from '@react-three/drei';
@@ -40,7 +40,7 @@ function FocusWrapper({ children }) {
         if (e.delta <= 2 && e.object) {
           try {
             api.refresh(e.object).fit();
-          } catch (err) {
+          } catch {
             console.warn("Bounds could not calculate fit for this object.");
           }
         }
@@ -49,8 +49,8 @@ function FocusWrapper({ children }) {
         if (e.button === 0) {
           try {
             api.refresh().fit();
-          } catch (err) {
-
+          } catch {
+            /* ignore bounds error */
           }
         }
       }}
@@ -67,7 +67,9 @@ function CameraReset({ onReset }) {
       onReset(() => {
         try {
           api.refresh().fit();
-        } catch (e) {}
+        } catch {
+          /* ignore bounds reset error */
+        }
       });
     }
   }, [api, onReset]);
@@ -79,7 +81,9 @@ export default function ChassisScene({ profile, telemetry, onSelectComponent, ex
   const isMobilePerf = useMemo(() => {
     try {
       if (Capacitor.isNativePlatform()) return true;
-    } catch {}
+    } catch {
+      /* ignore native check */
+    }
     return typeof window !== 'undefined' && window.innerWidth < 1024;
   }, []);
 

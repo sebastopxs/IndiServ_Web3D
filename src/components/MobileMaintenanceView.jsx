@@ -2,9 +2,8 @@
  * MobileMaintenanceView.jsx — Módulo de monitoreo térmico en vivo y mantenimiento real Android (Nivel 1 y Nivel 2).
  */
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { recordMobileEvent } from '../utils/cloudHistory';
 import {
   Thermometer, Snowflake, Trash2, ShieldCheck, Settings, HardDrive,
   AppWindow, RefreshCw, AlertTriangle, CheckCircle2, FolderSearch,
@@ -30,7 +29,7 @@ function formatDateShort(ts) {
   }
 }
 
-export default function MobileMaintenanceView({ deviceInfo, user }) {
+export default function MobileMaintenanceView({ deviceInfo }) {
   const isNative = useMemo(() => {
     try {
       return Capacitor.isNativePlatform();
@@ -123,8 +122,10 @@ export default function MobileMaintenanceView({ deviceInfo, user }) {
   }, [isNative]);
 
   useEffect(() => {
-    fetchThermal();
-    refreshPermissionsAndApps();
+    queueMicrotask(() => {
+      fetchThermal();
+      refreshPermissionsAndApps();
+    });
 
     const pollId = setInterval(fetchThermal, 2000);
     const onVisible = () => {

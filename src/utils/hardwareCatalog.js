@@ -254,7 +254,7 @@ export function saveCachedAiIdentity(fingerprintKey, data) {
     };
     localStorage.setItem(CACHE_KEY, JSON.stringify(map));
   } catch {
-
+    /* ignore storage quota */
   }
 }
 

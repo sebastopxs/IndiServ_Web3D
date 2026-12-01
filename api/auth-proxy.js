@@ -17,6 +17,9 @@ const SUPABASE_ANON_KEY =
 
 const COOKIE_NAME = '__Host-indiserv_sess';
 const PROXY_SECRET = String(process.env.VERCEL_PROXY_SECRET || '').trim();
+const UPSTASH_URL = String(process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/$/, '');
+const UPSTASH_TOKEN = String(process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
+let warnedMissingProxySecret = false;
 const VISITOR_WINDOW_MS = 60_000;
 const VISITOR_MAX_HITS = 30;
 const RESET_WINDOW_MS = 3_600_000;
@@ -115,21 +118,52 @@ function buildSetCookie(value, maxAgeSec) {
   return `${COOKIE_NAME}=${encodeURIComponent(value)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAgeSec}`;
 }
 
-function checkVisitorRateLimit(ip, action) {
-  if (!consumeBucket(`all:${ip}`, VISITOR_WINDOW_MS, VISITOR_MAX_HITS)) {
+async function consumeDistributedBucket(key, windowMs, maxHits) {
+  if (!UPSTASH_URL || !UPSTASH_TOKEN) {
+    return consumeBucket(key, windowMs, maxHits);
+  }
+  const ctrl = new AbortController();
+  const tid = setTimeout(() => ctrl.abort(), 1500);
+  try {
+    const resp = await fetch(`${UPSTASH_URL}/pipeline`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${UPSTASH_TOKEN}`,
+        'Content-Type': 'application/json',
+      },
+      signal: ctrl.signal,
+      body: JSON.stringify([
+        ['INCR', `indiserv:rl:${key}`],
+        ['PEXPIRE', `indiserv:rl:${key}`, String(windowMs), 'NX'],
+      ]),
+    });
+    clearTimeout(tid);
+    if (!resp.ok) return consumeBucket(key, windowMs, maxHits);
+    const data = await resp.json();
+    const hits = Number(Array.isArray(data) ? data[0]?.result : NaN);
+    if (!Number.isFinite(hits)) return consumeBucket(key, windowMs, maxHits);
+    return hits <= maxHits;
+  } catch {
+    clearTimeout(tid);
+    return consumeBucket(key, windowMs, maxHits);
+  }
+}
+
+async function checkVisitorRateLimit(ip, action) {
+  if (!(await consumeDistributedBucket(`all:${ip}`, VISITOR_WINDOW_MS, VISITOR_MAX_HITS))) {
     return false;
   }
   if (action === 'password_reset_init') {
-    return consumeBucket(`reset:${ip}`, RESET_WINDOW_MS, RESET_MAX_HITS);
+    return consumeDistributedBucket(`reset:${ip}`, RESET_WINDOW_MS, RESET_MAX_HITS);
   }
   if (action === 'ticket_get_public') {
-    return consumeBucket(`pub:${ip}`, VISITOR_WINDOW_MS, PUB_TKT_MAX_HITS);
+    return consumeDistributedBucket(`pub:${ip}`, VISITOR_WINDOW_MS, PUB_TKT_MAX_HITS);
   }
   if (action === 'honey_alert') {
-    return consumeBucket(`honey:${ip}`, VISITOR_WINDOW_MS, HONEY_MAX_HITS);
+    return consumeDistributedBucket(`honey:${ip}`, VISITOR_WINDOW_MS, HONEY_MAX_HITS);
   }
   if (action === 'oauth_check_dni') {
-    return consumeBucket(`oauth_dni:${ip}`, VISITOR_WINDOW_MS, OAUTH_DNI_MAX_HITS);
+    return consumeDistributedBucket(`oauth_dni:${ip}`, VISITOR_WINDOW_MS, OAUTH_DNI_MAX_HITS);
   }
   return true;
 }
@@ -179,7 +213,7 @@ export default async function handler(req, res) {
     res.status(400).json({ ok: false, error: 'Acción no permitida.' });
     return;
   }
-  if (!checkVisitorRateLimit(visitorIp, action)) {
+  if (!(await checkVisitorRateLimit(visitorIp, action))) {
     res.status(429).json({ ok: false, error: 'Demasiadas solicitudes desde tu conexión. Espera 60 s.' });
     return;
   }
@@ -210,6 +244,9 @@ export default async function handler(req, res) {
     // Reenviar la IP real verificada del visitante autenticado por secreto compartido Vercel <-> Supabase
     upstreamHeaders['x-proxy-secret'] = PROXY_SECRET;
     upstreamHeaders['x-indiserv-client-ip'] = visitorIp;
+  } else if (!warnedMissingProxySecret && process.env.VERCEL_ENV === 'production') {
+    warnedMissingProxySecret = true;
+    console.warn('[auth-proxy] VERCEL_PROXY_SECRET no configurado (<16 chars); usando fallback de IP en borde.');
   }
 
   try {

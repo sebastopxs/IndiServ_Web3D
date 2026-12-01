@@ -4,7 +4,7 @@
  * checklist interactivo de reparación y sincronización con Reporte Global 3D en Supabase).
  */
 
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { recordMobileEvent } from '../utils/cloudHistory';
 import { DIAGNOSTIC_TREE } from '../data/mobileDiagnosticTree';
 import {
