@@ -337,9 +337,10 @@ Responde EXCLUSIVAMENTE un objeto JSON válido con esta estructura exacta:
       status: 200,
     });
   } catch (err) {
+    console.error("[analizar-dispositivo-ia] unhandled error:", err);
     return new Response(
       JSON.stringify({
-        error: `Error en análisis IA: ${err instanceof Error ? err.message : String(err)}`,
+        error: "Error interno en el servicio de análisis IA.",
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 500 },
     );

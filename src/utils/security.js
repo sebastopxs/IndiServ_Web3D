@@ -199,7 +199,7 @@ async function sha256Hex(raw) {
 }
 
 export async function getDeviceFingerprint() {
-  let isNative = false;
+  let isNative;
   try {
     isNative = Capacitor.isNativePlatform();
   } catch {
@@ -669,9 +669,9 @@ export async function completeSocialOAuthCallback(rawCallbackUrl, explicitDni = 
     cancelPendingSocialOAuth();
     return { ok: false, error: 'La sesión OAuth PKCE expiró o es inválida. Inicie nuevamente con su DNI.' };
   }
-  if (incomingState && !timingSafeStrEqual(incomingState, expectedState)) {
+  if (!incomingState || !timingSafeStrEqual(incomingState, expectedState)) {
     cancelPendingSocialOAuth();
-    return { ok: false, error: 'Estado OAuth (anti-CSRF) inválido. Solicitud bloqueada.' };
+    return { ok: false, error: 'Estado OAuth (anti-CSRF) ausente o inválido. Solicitud bloqueada.' };
   }
 
   const base = SUPABASE_URL.replace(/\/$/, '');

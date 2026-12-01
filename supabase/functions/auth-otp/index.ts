@@ -110,12 +110,20 @@ function getClientIp(req: Request): string {
   ) {
     return forwardedClientIp;
   }
-  // Prioriza cabeceras inyectadas por el proxy de borde (sin aceptar x-forwarded-for falsificable)
-  return (
-    req.headers.get("cf-connecting-ip")?.trim() ||
-    req.headers.get("x-real-ip")?.trim() ||
-    "edge-anon"
-  );
+  // Prioriza cabeceras inyectadas por el proxy de borde; si no existen, usa el último salto válido de x-forwarded-for
+  const cfIp = req.headers.get("cf-connecting-ip")?.trim() || "";
+  if (/^[0-9a-fA-F:.]{3,64}$/.test(cfIp)) return cfIp;
+
+  const realIp = req.headers.get("x-real-ip")?.trim() || "";
+  if (/^[0-9a-fA-F:.]{3,64}$/.test(realIp)) return realIp;
+
+  const xff = (req.headers.get("x-forwarded-for") || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s) => /^[0-9a-fA-F:.]{3,64}$/.test(s));
+  if (xff.length > 0) return xff[xff.length - 1];
+
+  return "edge-anon";
 }
 
 async function ensureMinElapsedMs(startedMs: number, minMs: number, jitterMs = 60): Promise<void> {
@@ -361,16 +369,100 @@ async function logHoneyAlert(
 ) {
   try {
     const id = `HONEY-OTP-${generateSessionToken256().slice(0, 8).toUpperCase()}`;
-    await admin.from("sugerencias_locales").insert({
+    const msg = `[ALERTA-HONEYTOKEN] ${tipo} | ${detalle} | IP: ${ip}`;
+    const { error } = await admin.from("security_alerts").insert({
       id_ticket: id,
-      sugerencia: `[ALERTA-HONEYTOKEN] ${tipo} | ${detalle} | IP: ${ip}`,
+      tipo,
+      sugerencia: msg,
+      ip_origen: ip,
     });
+    if (error) {
+      // Respaldo temporal si aún no se ejecuta la migración 20261201_security_audit_round6.sql
+      await admin.from("sugerencias_locales").insert({
+        id_ticket: id,
+        sugerencia: msg,
+      });
+    }
   } catch {
     // Nunca interrumpir flujo principal por fallo de logging
   }
 }
 
 type OtpPurpose = "register" | "new_device" | "password_change" | "password_reset" | "account_delete";
+
+const MAX_IMAGE_DIM_PX = 2048;
+const MAX_IMAGE_TOTAL_PIXELS = 4_000_000;
+
+function extractImageDimensions(
+  bytes: Uint8Array,
+  kind: "png" | "jpeg" | "webp"
+): { width: number; height: number } | null {
+  if (kind === "png") {
+    if (bytes.length < 24) return null;
+    if (bytes[12] !== 0x49 || bytes[13] !== 0x48 || bytes[14] !== 0x44 || bytes[15] !== 0x52) {
+      return null;
+    }
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    return { width: view.getUint32(16, false), height: view.getUint32(20, false) };
+  }
+
+  if (kind === "jpeg") {
+    let pos = 2;
+    while (pos + 4 < bytes.length) {
+      while (pos < bytes.length && bytes[pos] !== 0xff) pos++;
+      while (pos < bytes.length && bytes[pos] === 0xff) pos++;
+      if (pos >= bytes.length) break;
+      const marker = bytes[pos++];
+      if (marker === 0xd9 || marker === 0xda) break; // EOI / SOS
+      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) continue;
+      if (pos + 2 > bytes.length) break;
+      const segLen = (bytes[pos] << 8) | bytes[pos + 1];
+      if (segLen < 2 || pos + segLen > bytes.length) break;
+      const isSof =
+        (marker >= 0xc0 && marker <= 0xc3) ||
+        (marker >= 0xc5 && marker <= 0xc7) ||
+        (marker >= 0xc9 && marker <= 0xcb) ||
+        (marker >= 0xcd && marker <= 0xcf);
+      if (isSof) {
+        if (segLen < 7 || pos + 7 > bytes.length) return null;
+        const height = (bytes[pos + 3] << 8) | bytes[pos + 4];
+        const width = (bytes[pos + 5] << 8) | bytes[pos + 6];
+        return { width, height };
+      }
+      pos += segLen;
+    }
+    return null;
+  }
+
+  if (kind === "webp") {
+    if (bytes.length < 30) return null;
+    const chunk = String.fromCharCode(bytes[12], bytes[13], bytes[14], bytes[15]);
+    if (chunk === "VP8 ") {
+      if (bytes[23] !== 0x9d || bytes[24] !== 0x01 || bytes[25] !== 0x2a) return null;
+      const width = (bytes[26] | (bytes[27] << 8)) & 0x3fff;
+      const height = (bytes[28] | (bytes[29] << 8)) & 0x3fff;
+      return { width, height };
+    }
+    if (chunk === "VP8L") {
+      if (bytes[20] !== 0x2f) return null;
+      const b0 = bytes[21];
+      const b1 = bytes[22];
+      const b2 = bytes[23];
+      const b3 = bytes[24];
+      const width = 1 + (b0 | ((b1 & 0x3f) << 8));
+      const height = 1 + (((b1 & 0xc0) >> 6) | (b2 << 2) | ((b3 & 0x0f) << 10));
+      return { width, height };
+    }
+    if (chunk === "VP8X") {
+      const width = 1 + (bytes[24] | (bytes[25] << 8) | (bytes[26] << 16));
+      const height = 1 + (bytes[27] | (bytes[28] << 8) | (bytes[29] << 16));
+      return { width, height };
+    }
+    return null;
+  }
+
+  return null;
+}
 
 function validateImageDataUri(
   raw: unknown,
@@ -385,7 +477,7 @@ function validateImageDataUri(
   if (!match) {
     return { ok: false, error: "Formato de imagen no permitido. Use PNG, JPEG o WebP." };
   }
-  const kind = match[1];
+  const kind = match[1] as "webp" | "jpeg" | "png";
   const b64 = match[2];
   const approxBytes = Math.floor((b64.length * 3) / 4);
   if (approxBytes <= 0 || approxBytes > maxDecodedBytes) {
@@ -398,8 +490,8 @@ function validateImageDataUri(
     if (bin.length < 12 || bin.length > maxDecodedBytes) {
       return { ok: false, error: "Tamaño de imagen fuera de rango permitido." };
     }
-    bytes = new Uint8Array(Math.min(bin.length, 16));
-    for (let i = 0; i < bytes.length; i++) bytes[i] = bin.charCodeAt(i);
+    bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   } catch {
     return { ok: false, error: "Base64 de imagen inválido." };
   }
@@ -418,6 +510,18 @@ function validateImageDataUri(
     (kind === "webp" && !isWebp)
   ) {
     return { ok: false, error: "La firma binaria (magic bytes) no coincide con una imagen válida." };
+  }
+
+  const dims = extractImageDimensions(bytes, kind);
+  if (
+    !dims ||
+    dims.width < 1 ||
+    dims.height < 1 ||
+    dims.width > MAX_IMAGE_DIM_PX ||
+    dims.height > MAX_IMAGE_DIM_PX ||
+    dims.width * dims.height > MAX_IMAGE_TOTAL_PIXELS
+  ) {
+    return { ok: false, error: "Las dimensiones de la imagen exceden el límite seguro permitido (máx. 2048 px)." };
   }
 
   return { ok: true, value: str };
@@ -820,6 +924,14 @@ Deno.serve(async (req: Request) => {
       if (!sess.ok) {
         return json({ ok: false, session_expired: true, error: "Sesión expirada. Vuelva a iniciar sesión." }, 401);
       }
+      const { data: rlMedia } = await admin.rpc("consumir_rate_limit", {
+        p_key: `profile_media:${sess.dni}`,
+        p_window_sec: 600,
+        p_max_hits: 10,
+      });
+      if (rlMedia && rlMedia.allowed === false) {
+        return json({ ok: false, error: `Demasiados cambios de imagen. Espera ${rlMedia.wait_sec || 60} s.` }, 429);
+      }
       const check = validateAvatarDataUri(body?.avatar_data);
       if (!check.ok) {
         return json({ ok: false, error: check.error }, 400);
@@ -841,6 +953,14 @@ Deno.serve(async (req: Request) => {
       const sess = await requireActiveSession(admin, body);
       if (!sess.ok) {
         return json({ ok: false, session_expired: true, error: "Sesión expirada. Vuelva a iniciar sesión." }, 401);
+      }
+      const { data: rlMedia } = await admin.rpc("consumir_rate_limit", {
+        p_key: `profile_media:${sess.dni}`,
+        p_window_sec: 600,
+        p_max_hits: 10,
+      });
+      if (rlMedia && rlMedia.allowed === false) {
+        return json({ ok: false, error: `Demasiados cambios de imagen. Espera ${rlMedia.wait_sec || 60} s.` }, 429);
       }
       const check = validateBannerDataUri(body?.banner_data);
       if (!check.ok) {
@@ -1089,46 +1209,31 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "honey_alert") {
-      const { data: rlHoney } = await admin.rpc("consumir_rate_limit", {
-        p_key: `honey:${ip}`,
-        p_window_sec: 60,
-        p_max_hits: 5,
-      });
-      if (rlHoney && rlHoney.allowed === false) {
+      const tipo = String(body?.tipo || "").trim().toUpperCase().slice(0, 80);
+      const allowedClientAlert = /^(DEVTOOLS_|CREDENCIAL_SENUELO_|FUERZA_BRUTA_|LLAVE_ENV_CANARIO_|TICKET_SENUELO_)[A-Z0-9_]+$/.test(
+        tipo
+      );
+      if (!allowedClientAlert) {
+        return json({ ok: true }); // Silencioso ante tipos arbitrarios para impedir log flooding
+      }
+      const [{ data: rlHoneyIp }, { data: rlHoneyGlobal }] = await Promise.all([
+        admin.rpc("consumir_rate_limit", {
+          p_key: `honey:${ip}`,
+          p_window_sec: 300,
+          p_max_hits: 3,
+        }),
+        admin.rpc("consumir_rate_limit", {
+          p_key: "honey_global_hourly",
+          p_window_sec: 3600,
+          p_max_hits: 60,
+        }),
+      ]);
+      if ((rlHoneyIp && rlHoneyIp.allowed === false) || (rlHoneyGlobal && rlHoneyGlobal.allowed === false)) {
         return json({ ok: true }); // Silencioso para no informar al atacante
       }
-      const tipo = String(body?.tipo || "ALERTA").trim().slice(0, 80);
-      const detalle = String(body?.detalle || "").trim().slice(0, 300);
+      const detalle = String(body?.detalle || "").trim().slice(0, 240);
       await logHoneyAlert(admin, tipo, detalle, ip);
       return json({ ok: true });
-    }
-
-    // Migración única de cuentas legacy (indiserv_v1$) a PBKDF2-210k autenticada con x-admin-pepper
-    if (action === "admin_migrate_legacy_hashes") {
-      const provided = String(req.headers.get("x-admin-pepper") || "").trim();
-      if (!otpPepper || !provided || !timingSafeEqualStr(provided, otpPepper)) {
-        return json({ ok: false, error: "No autorizado." }, 401);
-      }
-      const { data: legacyRows, error: qErr } = await admin
-        .from("usuarios_app")
-        .select("dni, password_hash")
-        .like("password_hash", "indiserv_v1$%")
-        .limit(200);
-      if (qErr) {
-        return json({ ok: false, error: "Error consultando cuentas legacy." }, 500);
-      }
-      let migrated = 0;
-      for (const row of legacyRows || []) {
-        const oldHash = String(row.password_hash || "").trim();
-        if (!oldHash.startsWith("indiserv_v1$")) continue;
-        const wrapped = await hashPasswordPbkdf2(oldHash, otpPepper, "indiserv_pbkdf2_v1");
-        const { error: uErr } = await admin
-          .from("usuarios_app")
-          .update({ password_hash: wrapped })
-          .eq("dni", row.dni);
-        if (!uErr) migrated += 1;
-      }
-      return json({ ok: true, migrated });
     }
 
     // -------------------------------------------------------------------------
@@ -2400,6 +2505,33 @@ Deno.serve(async (req: Request) => {
       });
       if (delErr || !delRes?.ok) {
         return json({ ok: false, error: delRes?.error || "No se pudo completar la eliminación de cuenta." }, 500);
+      }
+
+      // Purgar también identidad OAuth en auth.users si existiera (cumplimiento ARCO completo)
+      try {
+        const targetEmail = String(sess.correo || "").trim().toLowerCase();
+        if (targetEmail) {
+          let page = 1;
+          while (page <= 10) {
+            const { data: listData, error: listErr } = await admin.auth.admin.listUsers({
+              page,
+              perPage: 100,
+            });
+            if (listErr || !listData?.users?.length) break;
+            const match = listData.users.find(
+              (u: { id?: string; email?: string | null }) =>
+                String(u.email || "").trim().toLowerCase() === targetEmail
+            );
+            if (match?.id) {
+              await admin.auth.admin.deleteUser(match.id);
+              break;
+            }
+            if (listData.users.length < 100) break;
+            page += 1;
+          }
+        }
+      } catch {
+        // No bloquear respuesta si no existía identidad OAuth en auth.users
       }
 
       await sendBrevoSecurityNotice({
