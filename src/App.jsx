@@ -29,7 +29,7 @@ import {
   consumeAndroidPendingOAuthUrl,
 } from './utils/security';
 import {
-  RotateCcw, Maximize2, Minimize2, EyeOff, Eye, FileDown, Laptop, Monitor,
+  RotateCcw, Maximize2, Minimize2, EyeOff, Eye, FileDown,
   Box, Search, Smartphone, LogOut, Stethoscope, Snowflake, ArrowLeft, User, Flame,
 } from 'lucide-react';
 
@@ -618,24 +618,6 @@ export default function App() {
     resetCameraFn?.();
   }, [resetCameraFn]);
 
-  const currentDeviceType = profile?.tipo_equipo || 'desktop';
-  const toggleDeviceType = useCallback(() => {
-    setTelemetry((prev) => {
-      if (!prev) return prev;
-      const nextTipo =
-        currentDeviceType === 'desktop'
-          ? 'laptop'
-          : currentDeviceType === 'laptop'
-          ? 'phone'
-          : 'desktop';
-      return {
-        ...prev,
-        tipo_equipo: nextTipo,
-        specs_json: { ...(prev.specs_json || {}), tipo_equipo: nextTipo },
-      };
-    });
-  }, [currentDeviceType]);
-
   const showAppNav = isNativeApp || !initialTicketParam;
   const canGoBack = tabHistory.length > 0 || (showAppNav && activeTab !== 'scanner');
 
@@ -913,25 +895,6 @@ export default function App() {
               </div>
 
               <div className="pointer-events-auto instrument-panel flex items-center gap-1.5 rounded-2xl px-2 py-1.5">
-                <ToolbarBtn
-                  icon={
-                    currentDeviceType === 'phone'
-                      ? Smartphone
-                      : currentDeviceType === 'laptop'
-                      ? Laptop
-                      : Monitor
-                  }
-                  label={
-                    currentDeviceType === 'phone'
-                      ? 'Modo: Teléfono'
-                      : currentDeviceType === 'laptop'
-                      ? 'Modo: Laptop'
-                      : 'Modo: PC'
-                  }
-                  active={currentDeviceType !== 'desktop'}
-                  onClick={toggleDeviceType}
-                />
-                <div className="w-px h-5 bg-white/[0.08]" />
                 <ToolbarBtn icon={RotateCcw} label="Restablecer" onClick={resetView} />
                 <div className="w-px h-5 bg-white/[0.08]" />
                 <ToolbarBtn icon={explodedView ? Minimize2 : Maximize2} label={explodedView ? 'Colapsar' : 'Explosión'} active={explodedView} onClick={() => { setExplodedView((v) => !v); if (!explodedView && showCase) setShowCase(false); }} />
