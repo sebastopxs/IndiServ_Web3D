@@ -201,7 +201,19 @@ export async function openTechnicalPdfReport(ticketData, user = null) {
     typeof window !== 'undefined'
       ? `${window.location.origin}${window.location.pathname}`
       : 'https://indiserv-web3d.vercel.app/';
-  const shareUrl = `${baseUrl}?ticket=${encodeURIComponent(ticketId)}`;
+
+  let shareToken = String(ticketData.share_token || '').trim();
+  if (!shareToken && typeof window !== 'undefined') {
+    try {
+      const hp = new URLSearchParams(String(window.location.hash || '').replace(/^#/, ''));
+      shareToken = hp.get('st')?.trim() || '';
+    } catch {
+      // noop
+    }
+  }
+  const shareUrl = `${baseUrl}?ticket=${encodeURIComponent(ticketId)}${
+    shareToken ? `#st=${encodeURIComponent(shareToken)}` : ''
+  }`;
 
   let qrSvg = '';
   try {
@@ -216,15 +228,28 @@ export async function openTechnicalPdfReport(ticketData, user = null) {
   }
 
   const isPro = String(user?.plan_tier || '').toLowerCase() === 'pro';
-  const operatorBrand = isPro
-    ? `<div class="pro-brand">
-         <div>
-           <span class="pro-chip">OPERADOR PRO VERIFICADO</span>
-           <strong>${escHtml(user?.nickname || 'Operador Pro')}</strong>
-           ${user?.bio ? `<p>${escHtml(user.bio)}</p>` : ''}
-         </div>
-       </div>`
+  const safeBanner =
+    typeof user?.banner_data === 'string' && user.banner_data.startsWith('data:image/')
+      ? user.banner_data
+      : '';
+  const safeAvatar =
+    typeof user?.avatar_data === 'string' && user.avatar_data.startsWith('data:image/')
+      ? user.avatar_data
+      : '';
+  const bannerHtml = safeBanner
+    ? `<div class="cover-banner"><img src="${escHtml(safeBanner)}" alt="Portada del operador" /></div>`
     : '';
+  const operatorBrand =
+    isPro || user?.nickname || safeAvatar
+      ? `<div class="pro-brand ${isPro ? 'is-pro' : ''}">
+           ${safeAvatar ? `<img class="op-avatar" src="${escHtml(safeAvatar)}" alt="Avatar" />` : ''}
+           <div>
+             ${isPro ? '<span class="pro-chip">OPERADOR PRO VERIFICADO</span>' : '<span class="op-chip">OPERADOR TÉCNICO</span>'}
+             <strong>${escHtml(user?.nickname || 'Operador IndiServ')}</strong>
+             ${user?.bio ? `<p>${escHtml(user.bio)}</p>` : ''}
+           </div>
+         </div>`
+      : '';
 
   const upgrades = computeUpgradeRecommendations(ticketData);
   const comps = ticketData.components && typeof ticketData.components === 'object' ? ticketData.components : {};
@@ -258,9 +283,15 @@ export async function openTechnicalPdfReport(ticketData, user = null) {
   .title p { margin: 4px 0 0; color: #475569; font-size: 11px; }
   .qr-box { text-align: center; border: 1px solid #cbd5e1; border-radius: 10px; padding: 6px; }
   .qr-box span { display: block; font-size: 9px; color: #475569; margin-top: 2px; font-family: monospace; }
-  .pro-brand { background: #fffbeb; border: 1px solid #f59e0b; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }
+  .cover-banner { width: 100%; height: 112px; border-radius: 12px; overflow: hidden; margin-bottom: 12px; border: 1px solid #cbd5e1; }
+  .cover-banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pro-brand { display: flex; align-items: center; gap: 10px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }
+  .pro-brand.is-pro { background: #fffbeb; border-color: #f59e0b; }
+  .op-avatar { width: 42px; height: 42px; border-radius: 999px; object-fit: cover; border: 2px solid #cbd5e1; }
   .pro-chip { display: inline-block; background: #f59e0b; color: #fff; font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 4px; margin-right: 6px; }
-  .pro-brand p { margin: 4px 0 0; color: #78350f; font-size: 11px; }
+  .op-chip { display: inline-block; background: #0f172a; color: #fff; font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 4px; margin-right: 6px; }
+  .pro-brand p { margin: 4px 0 0; color: #475569; font-size: 11px; }
+  .pro-brand.is-pro p { color: #78350f; }
   .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
   .kpi { border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; }
   .kpi small { display: block; color: #64748b; text-transform: uppercase; font-size: 9px; letter-spacing: 0.08em; }
@@ -277,12 +308,13 @@ export async function openTechnicalPdfReport(ticketData, user = null) {
 </style>
 </head>
 <body>
+  ${bannerHtml}
   <div class="header">
     <div class="title">
       <h1>IndiServ Analytica — Reporte Técnico Certificado</h1>
       <p>Ticket: <strong>${escHtml(ticketId)}</strong> · Fecha: ${escHtml(ticketData.scan_date || 'En vivo')} · Estado: ${escHtml(ticketData.system_status || 'Evaluado')}</p>
     </div>
-    ${qrSvg ? `<div class="qr-box">${qrSvg}<span>Visor 3D QR</span></div>` : ''}
+    ${qrSvg ? `<div class="qr-box">${qrSvg}<span>Visor 3D QR${shareToken ? ' (72 h)' : ''}</span></div>` : ''}
   </div>
   ${operatorBrand}
   <div class="kpi-grid">

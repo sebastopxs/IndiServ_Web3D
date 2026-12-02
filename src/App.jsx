@@ -172,6 +172,7 @@ function formatSupabaseTelemetry(data) {
   return {
     id_ticket: data.id_ticket,
     ticket_id: data.id_ticket,
+    share_token: data.share_token || null,
     fecha_creacion: data.fecha_creacion || null,
     scan_date: scanDate,
     system_status: (data.health_score ?? 100) >= 80 ? 'Certificación Óptima' : 'Requiere Atención',
@@ -467,6 +468,9 @@ export default function App() {
       }
 
       const parsed = formatSupabaseTelemetry(data);
+      if (parsed && !parsed.share_token && stParam) {
+        parsed.share_token = stParam;
+      }
       setTelemetry(parsed);
       setIsLive(true);
       setStatusMessage(null);
