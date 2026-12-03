@@ -727,6 +727,26 @@ export async function completeSocialOAuthCallback(rawCallbackUrl, explicitDni = 
       };
     }
 
+    if (syncData?.ok && (syncData?.status === 'requires_otp' || syncData?.requires_otp) && syncData?.challenge_id) {
+      return {
+        ok: true,
+        requiresOtp: true,
+        challengeId: syncData.challenge_id,
+        maskedEmail: syncData.masked_email || email,
+        expiresInSec: Number(syncData.expires_in_sec || 600),
+        resendCooldownSec: Number(syncData.resend_cooldown_sec || 60),
+        retryPayload: {
+          action: 'oauth_sync',
+          oauth_access_token: accessToken,
+          dni: dniToSync || '',
+          nickname,
+          device_hash: dev.deviceHash,
+          device_label: dev.deviceLabel,
+          plataforma: dev.plataforma,
+        },
+      };
+    }
+
     if (syncData?.ok && syncData?.status === 'authenticated' && syncData?.user) {
       if (syncData.session_token) {
         saveSessionToken(syncData.session_token, dev.deviceHash);

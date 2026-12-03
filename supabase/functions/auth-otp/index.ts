@@ -142,6 +142,58 @@ function timingSafeEqualStr(a: string, b: string): boolean {
   return diff === 0;
 }
 
+const WEAK_PASSWORDS = new Set([
+  "12345678",
+  "123456789",
+  "1234567890",
+  "00000000",
+  "11111111",
+  "12341234",
+  "password",
+  "password1",
+  "password123",
+  "qwerty123",
+  "qwertyui",
+  "admin123",
+  "admin1234",
+  "indiserv",
+  "indiserv1",
+  "indiserv123",
+  "indiserv2026",
+  "abcd1234",
+  "abc12345",
+  "letmein1",
+  "welcome1",
+  "unmsm123",
+  "unmsm2026",
+]);
+
+function validateStrongPassword(pwd: string, dni?: string): string | null {
+  const clean = String(pwd || "").trim();
+  if (clean.length < 8 || clean.length > 128) {
+    return "La contraseña debe tener entre 8 y 128 caracteres.";
+  }
+  if (
+    clean.startsWith("indiserv_v1$") ||
+    clean.startsWith("indiserv_pbkdf2$") ||
+    clean.startsWith("!oauth_only$")
+  ) {
+    return "Formato de contraseña no permitido.";
+  }
+  if (!/[A-Za-z]/.test(clean) || !/\d/.test(clean)) {
+    return "La contraseña debe combinar al menos una letra y un número.";
+  }
+  const lower = clean.toLowerCase();
+  if (WEAK_PASSWORDS.has(lower)) {
+    return "La contraseña elegida es demasiado común. Usa una combinación más segura.";
+  }
+  const cleanDni = String(dni || "").trim();
+  if (cleanDni.length >= 8 && lower.includes(cleanDni.toLowerCase())) {
+    return "La contraseña no debe contener tu número de DNI.";
+  }
+  return null;
+}
+
 function fromHex(hex: string): Uint8Array {
   const out = new Uint8Array(hex.length / 2);
   for (let i = 0; i < out.length; i++) {
@@ -1853,13 +1905,60 @@ Deno.serve(async (req: Request) => {
 
       const hasLocalPassword = !String(userRow.password_hash || "").startsWith("!oauth_only$");
       const isNewDevice = !prevDev;
+      const targetCorreo = String(userRow.correo || verifiedEmail).trim();
+      const finalNick = String(userRow.nickname || cleanNick).trim() || "Operador";
+
       if (hasLocalPassword && isNewDevice) {
-        // Alertar de inmediato al dueño cuando una cuenta con contraseña recibe acceso OAuth desde equipo nuevo
-        await sendBrevoSecurityNotice({
-          toEmail: String(userRow.correo || verifiedEmail).trim(),
-          titulo: `Nuevo acceso con ${provider === "google" ? "Google" : "GitHub"} en dispositivo nuevo`,
-          detalle: `Tu cuenta (DNI ${finalDni}) inició sesión mediante ${provider} desde un dispositivo nuevo: <strong>${deviceLabel.replace(/[<>&]/g, "")}</strong>. Si no fuiste tú, revoca el equipo en Mi Cuenta y cambia tu contraseña.`,
-          accent: "#f59e0b",
+        // Exigir verificación OTP de 6 dígitos en dispositivo nuevo para cuentas con contraseña local
+        const lim = await checkDniOtpLimits(admin, finalDni);
+        if (!lim.allowed) {
+          return json({ ok: false, error: lim.error, wait_sec: lim.waitSec || 0 }, 429);
+        }
+
+        await admin
+          .from("codigos_otp")
+          .update({ usado: true })
+          .eq("dni", finalDni)
+          .eq("proposito", "new_device")
+          .eq("usado", false);
+
+        const challengeId = crypto.randomUUID();
+        const code = generateOtp6();
+        const codeHmac = await computeOtpHmac(otpPepper, challengeId, finalDni, "new_device", code);
+
+        const { error: insOtpErr } = await admin.from("codigos_otp").insert({
+          id: challengeId,
+          dni: finalDni,
+          correo: targetCorreo,
+          proposito: "new_device",
+          device_hash: deviceHash,
+          code_hmac: codeHmac,
+          payload_pendiente: { nickname: finalNick, oauth_provider: provider },
+          ip_origen: ip,
+        });
+        if (insOtpErr) {
+          return json({ ok: false, error: "Error interno creando verificación OTP de dispositivo nuevo." }, 500);
+        }
+
+        const mail = await sendBrevoOtpEmail({
+          toEmail: targetCorreo,
+          code,
+          proposito: "new_device",
+          deviceLabel: `${deviceLabel} (${provider === "google" ? "Google" : "GitHub"})`,
+        });
+        if (!mail.ok) {
+          await admin.from("codigos_otp").delete().eq("id", challengeId);
+          return json({ ok: false, error: mail.error || "No se pudo enviar el código de verificación al correo." }, 502);
+        }
+
+        return json({
+          ok: true,
+          status: "requires_otp",
+          requires_otp: true,
+          challenge_id: challengeId,
+          masked_email: maskEmail(targetCorreo),
+          expires_in_sec: 600,
+          resend_cooldown_sec: OTP_RESEND_COOLDOWN_SEC,
         });
       }
 
@@ -1923,11 +2022,13 @@ Deno.serve(async (req: Request) => {
         dni.length < 8 ||
         !nickname ||
         !correo.includes("@") ||
-        plainPassword.length < 8 ||
-        plainPassword.startsWith("indiserv_v1$") ||
         !isValidDeviceHash(deviceHash)
       ) {
-        return json({ ok: false, error: "Datos de registro inválidos o contraseña menor a 8 caracteres." }, 400);
+        return json({ ok: false, error: "Datos de registro inválidos." }, 400);
+      }
+      const pwdErr = validateStrongPassword(plainPassword, dni);
+      if (pwdErr) {
+        return json({ ok: false, error: pwdErr }, 400);
       }
       const passwordHash = await hashPasswordPbkdf2(plainPassword, otpPepper);
 
@@ -2384,8 +2485,12 @@ Deno.serve(async (req: Request) => {
       const newPlain = String(body?.new_password || "").trim();
       const deviceLabel = String(body?.device_label || "Dispositivo").trim().slice(0, 80);
 
-      if (!curPlain || newPlain.length < 8 || curPlain.startsWith("indiserv_v1$") || newPlain.startsWith("indiserv_v1$")) {
-        return json({ ok: false, error: "Complete la contraseña actual y una nueva contraseña (mín. 8 caracteres)." }, 400);
+      if (!curPlain || curPlain.startsWith("indiserv_v1$")) {
+        return json({ ok: false, error: "Complete su contraseña actual." }, 400);
+      }
+      const pwdErr = validateStrongPassword(newPlain, sess.dni);
+      if (pwdErr) {
+        return json({ ok: false, error: pwdErr }, 400);
       }
       if (curPlain === newPlain) {
         return json({ ok: false, error: "La nueva contraseña debe ser diferente a la actual." }, 400);
@@ -2643,13 +2748,10 @@ Deno.serve(async (req: Request) => {
       if (
         !challengeId ||
         !/^\d{6}$/.test(code) ||
-        newPlain.length < 8 ||
-        newPlain.startsWith("indiserv_v1$") ||
         !isValidDeviceHash(deviceHash)
       ) {
-        return json({ ok: false, error: "Ingrese el código de 6 dígitos y una nueva contraseña válida (mín. 8 caracteres)." }, 400);
+        return json({ ok: false, error: "Ingrese un código válido de 6 dígitos." }, 400);
       }
-      const newPasswordHash = await hashPasswordPbkdf2(newPlain, otpPepper);
 
       const { data: meta } = await admin
         .from("codigos_otp")
@@ -2660,6 +2762,11 @@ Deno.serve(async (req: Request) => {
       if (!meta || meta.proposito !== "password_reset") {
         return json({ ok: false, error: "Código incorrecto o expirado." });
       }
+      const resetPwdErr = validateStrongPassword(newPlain, meta.dni);
+      if (resetPwdErr) {
+        return json({ ok: false, error: resetPwdErr }, 400);
+      }
+      const newPasswordHash = await hashPasswordPbkdf2(newPlain, otpPepper);
 
       const codeHmac = await computeOtpHmac(otpPepper, challengeId, meta.dni, "password_reset", code);
       const { data: res, error: rpcErr } = await admin.rpc("consumir_otp_atomico", {

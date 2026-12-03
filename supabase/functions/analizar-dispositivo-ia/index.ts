@@ -40,6 +40,39 @@ function getCorsHeaders(req: Request): Record<string, string> {
   };
 }
 
+function timingSafeEqualStr(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function getClientIp(req: Request): string {
+  const expectedProxySecret = (Deno.env.get("VERCEL_PROXY_SECRET") || "").trim();
+  const providedProxySecret = (req.headers.get("x-proxy-secret") || "").trim();
+  const forwardedClientIp = (req.headers.get("x-indiserv-client-ip") || "").trim();
+  if (
+    expectedProxySecret.length >= 16 &&
+    providedProxySecret.length === expectedProxySecret.length &&
+    timingSafeEqualStr(providedProxySecret, expectedProxySecret) &&
+    /^[0-9a-fA-F:.]{3,64}$/.test(forwardedClientIp)
+  ) {
+    return forwardedClientIp;
+  }
+  const cfIp = req.headers.get("cf-connecting-ip")?.trim() || "";
+  if (/^[0-9a-fA-F:.]{3,64}$/.test(cfIp)) return cfIp;
+
+  const xff = (req.headers.get("x-forwarded-for") || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s) => /^[0-9a-fA-F:.]{3,64}$/.test(s));
+  if (xff.length > 0) return xff[xff.length - 1];
+
+  return "edge-anon";
+}
+
 async function sha256Hex(text: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -227,6 +260,21 @@ Deno.serve(async (req: Request) => {
     const admin = createClient(supabaseUrl, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+
+    // Rate-limit pre-autenticación por IP para mitigar flood de sesiones inválidas contra Postgres
+    const clientIp = getClientIp(req);
+    const { data: rlIp } = await admin.rpc("consumir_rate_limit", {
+      p_key: `ia_ip:${clientIp}`,
+      p_window_sec: 60,
+      p_max_hits: 20,
+    });
+    if (rlIp && rlIp.allowed === false) {
+      return new Response(
+        JSON.stringify({ error: `Demasiadas solicitudes desde esta red. Intente en ${rlIp.wait_sec || 60} s.` }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 429 },
+      );
+    }
+
     const tokenHash = await sha256Hex(sessionToken);
     const { data: sess, error: sessErr } = await admin.rpc("validar_sesion_15m", {
       p_token_hash: tokenHash,

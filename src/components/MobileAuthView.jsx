@@ -134,6 +134,18 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
       if (out?.ok && out.authenticated && out.user) {
         resetLoginRateLimit();
         onAuthenticated(out.user);
+      } else if (out?.ok && out.requiresOtp && out.challengeId) {
+        resetLoginRateLimit();
+        setOtpCode('');
+        setOtpChallenge({
+          challengeId: out.challengeId,
+          maskedEmail: out.maskedEmail || 'tu correo registrado',
+          proposito: 'new_device',
+          expLeft: Number(out.expiresInSec || 600),
+          resendLeft: Number(out.resendCooldownSec || 60),
+          enrollBiometricAfterOtp: Boolean(saveBiometricOptIn && bioStatus.available),
+          retryPayload: out.retryPayload || null,
+        });
       } else if (out?.ok && out.needsDni) {
         setError('Ingrese primero su DNI de 8 dígitos arriba para vincular su cuenta social.');
       } else if (out && !out.ok && out.error) {
@@ -152,6 +164,18 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
       if (out?.ok && out.authenticated && out.user) {
         resetLoginRateLimit();
         onAuthenticated(out.user);
+      } else if (out?.ok && out.requiresOtp && out.challengeId) {
+        resetLoginRateLimit();
+        setOtpCode('');
+        setOtpChallenge({
+          challengeId: out.challengeId,
+          maskedEmail: out.maskedEmail || 'tu correo registrado',
+          proposito: 'new_device',
+          expLeft: Number(out.expiresInSec || 600),
+          resendLeft: Number(out.resendCooldownSec || 60),
+          enrollBiometricAfterOtp: Boolean(saveBiometricOptIn && bioStatus.available),
+          retryPayload: out.retryPayload || null,
+        });
       } else if (out?.ok && out.needsDni) {
         setError('Ingrese primero su DNI de 8 dígitos arriba para vincular su cuenta social.');
       } else if (out && !out.ok && out.error) {
@@ -174,7 +198,7 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
         window.__indiservDispatchOAuthUrl = prevDispatcher;
       }
     };
-  }, [dni, onAuthenticated]);
+  }, [dni, onAuthenticated, saveBiometricOptIn, bioStatus.available]);
 
   const handleSocialOAuth = async (provider) => {
     if (loading || bioBusy || oauthWaitingProvider) return;
@@ -612,7 +636,7 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
   };
 
   const handleResendOtp = async () => {
-    if (!otpChallenge || otpChallenge.resendLeft > 0 || loading) return;
+    if (!otpChallenge || !otpChallenge.retryPayload || otpChallenge.resendLeft > 0 || loading) return;
     setError('');
     setSuccess('');
     setLoading(true);
