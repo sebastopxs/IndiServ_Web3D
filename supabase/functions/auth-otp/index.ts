@@ -110,12 +110,9 @@ function getClientIp(req: Request): string {
   ) {
     return forwardedClientIp;
   }
-  // Prioriza cabeceras inyectadas por el proxy de borde; si no existen, usa el último salto válido de x-forwarded-for
+  // Prioriza cabeceras inyectadas por el proxy de borde (sin aceptar x-real-ip manipulable por cliente)
   const cfIp = req.headers.get("cf-connecting-ip")?.trim() || "";
   if (/^[0-9a-fA-F:.]{3,64}$/.test(cfIp)) return cfIp;
-
-  const realIp = req.headers.get("x-real-ip")?.trim() || "";
-  if (/^[0-9a-fA-F:.]{3,64}$/.test(realIp)) return realIp;
 
   const xff = (req.headers.get("x-forwarded-for") || "")
     .split(",")
@@ -1514,19 +1511,13 @@ Deno.serve(async (req: Request) => {
       if (!allowedClientAlert) {
         return json({ ok: true }); // Silencioso ante tipos arbitrarios para impedir log flooding
       }
-      const [{ data: rlHoneyIp }, { data: rlHoneyGlobal }] = await Promise.all([
-        admin.rpc("consumir_rate_limit", {
-          p_key: `honey:${ip}`,
-          p_window_sec: 300,
-          p_max_hits: 3,
-        }),
-        admin.rpc("consumir_rate_limit", {
-          p_key: "honey_global_hourly",
-          p_window_sec: 3600,
-          p_max_hits: 60,
-        }),
-      ]);
-      if ((rlHoneyIp && rlHoneyIp.allowed === false) || (rlHoneyGlobal && rlHoneyGlobal.allowed === false)) {
+      // Rate-limit exclusivamente por IP (sin techo global único que permita silenciar alertas reales de otros usuarios)
+      const { data: rlHoneyIp } = await admin.rpc("consumir_rate_limit", {
+        p_key: `honey:${ip}`,
+        p_window_sec: 300,
+        p_max_hits: 3,
+      });
+      if (rlHoneyIp && rlHoneyIp.allowed === false) {
         return json({ ok: true }); // Silencioso para no informar al atacante
       }
       const detalle = String(body?.detalle || "").trim().slice(0, 240);
@@ -1739,7 +1730,7 @@ Deno.serve(async (req: Request) => {
 
         const { data: existingDni } = await admin
           .from("usuarios_app")
-          .select("dni, correo, nickname, avatar_data, rol")
+          .select("dni, correo, nickname, avatar_data, rol, password_hash")
           .eq("dni", rawDni)
           .maybeSingle();
 
@@ -1788,7 +1779,7 @@ Deno.serve(async (req: Request) => {
               correo: verifiedEmail,
               password_hash: oauthPlaceholder,
             })
-            .select("dni, correo, nickname, avatar_data, rol")
+            .select("dni, correo, nickname, avatar_data, rol, password_hash")
             .maybeSingle();
 
           if (insErr || !inserted) {
@@ -1806,7 +1797,7 @@ Deno.serve(async (req: Request) => {
       } else {
         const { data: byMail } = await admin
           .from("usuarios_app")
-          .select("dni, correo, nickname, avatar_data, rol")
+          .select("dni, correo, nickname, avatar_data, rol, password_hash")
           .ilike("correo", verifiedEmail)
           .maybeSingle();
 
@@ -1826,6 +1817,51 @@ Deno.serve(async (req: Request) => {
         String(userRow.rol || "operator").trim().toLowerCase() === "admin" || getEnvAdminDnis().has(finalDni)
           ? "admin"
           : "operator";
+
+      // Registrar auth_user_id para purga ARCO O(1) (compatible si aún no se aplica Round 7 SQL)
+      if (authUser.id) {
+        try {
+          await admin.from("usuarios_app").update({ auth_user_id: authUser.id }).eq("dni", finalDni);
+        } catch {
+          // noop
+        }
+      }
+
+      // Verificar dispositivo previo: nunca reactivar silenciosamente un dispositivo revocado
+      const { data: prevDev } = await admin
+        .from("dispositivos_confiables")
+        .select("id, revocado")
+        .eq("dni", finalDni)
+        .eq("device_hash", deviceHash)
+        .maybeSingle();
+
+      if (prevDev?.revocado === true) {
+        await sendBrevoSecurityNotice({
+          toEmail: String(userRow.correo || verifiedEmail).trim(),
+          titulo: "Acceso OAuth bloqueado en dispositivo revocado",
+          detalle: `Se bloqueó un intento de inicio con ${provider} desde un dispositivo previamente revocado (<strong>${deviceLabel.replace(/[<>&]/g, "")}</strong>). Para volver a autorizarlo, inicia sesión con tu contraseña y código OTP.`,
+          accent: "#f59e0b",
+        });
+        return json(
+          {
+            ok: false,
+            error: "Este dispositivo fue revocado. Inicia sesión con tu contraseña y código OTP para volver a autorizarlo.",
+          },
+          403
+        );
+      }
+
+      const hasLocalPassword = !String(userRow.password_hash || "").startsWith("!oauth_only$");
+      const isNewDevice = !prevDev;
+      if (hasLocalPassword && isNewDevice) {
+        // Alertar de inmediato al dueño cuando una cuenta con contraseña recibe acceso OAuth desde equipo nuevo
+        await sendBrevoSecurityNotice({
+          toEmail: String(userRow.correo || verifiedEmail).trim(),
+          titulo: `Nuevo acceso con ${provider === "google" ? "Google" : "GitHub"} en dispositivo nuevo`,
+          detalle: `Tu cuenta (DNI ${finalDni}) inició sesión mediante ${provider} desde un dispositivo nuevo: <strong>${deviceLabel.replace(/[<>&]/g, "")}</strong>. Si no fuiste tú, revoca el equipo en Mi Cuenta y cambia tu contraseña.`,
+          accent: "#f59e0b",
+        });
+      }
 
       await admin.from("dispositivos_confiables").upsert(
         {
@@ -2798,6 +2834,19 @@ Deno.serve(async (req: Request) => {
         });
       }
 
+      // Capturar auth_user_id antes del borrado en cascada para eliminación O(1) en Supabase Auth
+      let storedAuthUserId = "";
+      try {
+        const { data: authLinkRow } = await admin
+          .from("usuarios_app")
+          .select("auth_user_id")
+          .eq("dni", sess.dni)
+          .maybeSingle();
+        storedAuthUserId = String(authLinkRow?.auth_user_id || "").trim();
+      } catch {
+        // Columna opcional antes de ejecutar Round 7 SQL
+      }
+
       const { data: delRes, error: delErr } = await admin.rpc("eliminar_cuenta_completa", {
         p_dni: sess.dni,
       });
@@ -2805,27 +2854,31 @@ Deno.serve(async (req: Request) => {
         return json({ ok: false, error: delRes?.error || "No se pudo completar la eliminación de cuenta." }, 500);
       }
 
-      // Purgar también identidad OAuth en auth.users si existiera (cumplimiento ARCO completo)
+      // Purgar también identidad OAuth en auth.users: O(1) por auth_user_id, con respaldo paginado legacy
       try {
-        const targetEmail = String(sess.correo || "").trim().toLowerCase();
-        if (targetEmail) {
-          let page = 1;
-          while (page <= 10) {
-            const { data: listData, error: listErr } = await admin.auth.admin.listUsers({
-              page,
-              perPage: 100,
-            });
-            if (listErr || !listData?.users?.length) break;
-            const match = listData.users.find(
-              (u: { id?: string; email?: string | null }) =>
-                String(u.email || "").trim().toLowerCase() === targetEmail
-            );
-            if (match?.id) {
-              await admin.auth.admin.deleteUser(match.id);
-              break;
+        if (storedAuthUserId) {
+          await admin.auth.admin.deleteUser(storedAuthUserId);
+        } else {
+          const targetEmail = String(sess.correo || "").trim().toLowerCase();
+          if (targetEmail) {
+            let page = 1;
+            while (page <= 10) {
+              const { data: listData, error: listErr } = await admin.auth.admin.listUsers({
+                page,
+                perPage: 100,
+              });
+              if (listErr || !listData?.users?.length) break;
+              const match = listData.users.find(
+                (u: { id?: string; email?: string | null }) =>
+                  String(u.email || "").trim().toLowerCase() === targetEmail
+              );
+              if (match?.id) {
+                await admin.auth.admin.deleteUser(match.id);
+                break;
+              }
+              if (listData.users.length < 100) break;
+              page += 1;
             }
-            if (listData.users.length < 100) break;
-            page += 1;
           }
         }
       } catch {

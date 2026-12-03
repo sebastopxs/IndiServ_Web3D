@@ -99,7 +99,11 @@ Deno.serve(async (req: Request) => {
       })
     );
     const dataId = url.searchParams.get("data.id") || "";
-    if (secret && parsedHdr.ts && parsedHdr.v1 && dataId) {
+    const rawTs = Number(parsedHdr.ts || 0);
+    const tsSec = rawTs > 1e12 ? Math.floor(rawTs / 1000) : Math.floor(rawTs);
+    const nowSec = Math.floor(Date.now() / 1000);
+    const tsFresh = Number.isFinite(tsSec) && tsSec > 0 && Math.abs(nowSec - tsSec) <= 300;
+    if (secret && parsedHdr.ts && parsedHdr.v1 && dataId && tsFresh) {
       const manifest = `id:${dataId};request-id:${reqId};ts:${parsedHdr.ts};`;
       const expected = await hmacSha256Hex(secret, manifest);
       verified = timingSafeEqualHex(expected, parsedHdr.v1);
@@ -165,6 +169,13 @@ Deno.serve(async (req: Request) => {
         headers: { "Content-Type": "application/json" },
       });
     }
+    const isSandboxEnv = Deno.env.get("MERCADOPAGO_SANDBOX") === "true" || mpToken.startsWith("TEST-");
+    if (typeof mpPay.live_mode === "boolean" && mpPay.live_mode === isSandboxEnv) {
+      return new Response(JSON.stringify({ ok: false, error: "Entorno live/sandbox no coincide." }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
 
     const extRef = String(mpPay.external_reference || "");
     const [refDni, refItem] = extRef.includes(":") ? extRef.split(":", 2) : ["", ""];
@@ -173,14 +184,43 @@ Deno.serve(async (req: Request) => {
     externalId = String(mpPay.id || mpPaymentId).trim();
     amountCents = Math.round(Number(mpPay.transaction_amount || 0) * 100);
     currency = String(mpPay.currency_id || "PEN").toUpperCase().slice(0, 8);
-  } else {
-    const obj = evt?.data?.object || evt?.data || evt || {};
+  } else if (provider === "stripe") {
+    const evtType = String(evt?.type || "").trim();
+    const obj = evt?.data?.object || {};
+    const isPaidCheckout =
+      evtType === "checkout.session.completed" &&
+      String(obj?.payment_status || "").toLowerCase() === "paid";
+    const isSucceededIntent =
+      evtType === "payment_intent.succeeded" &&
+      String(obj?.status || "").toLowerCase() === "succeeded";
+    if (!isPaidCheckout && !isSucceededIntent) {
+      return new Response(JSON.stringify({ ok: true, ignored: true, type: evtType || "unknown" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    const meta = obj?.metadata || {};
+    dni = String(meta?.dni || "").trim();
+    itemId = String(meta?.item_id || "").trim();
+    externalId = String(obj?.id || evt?.id || "").trim();
+    amountCents = Number(obj?.amount_total ?? obj?.amount_received ?? obj?.amount ?? 0);
+    currency = String(obj?.currency || "PEN").toUpperCase().slice(0, 8);
+  } else if (provider === "culqi") {
+    const evtType = String(evt?.type || "").trim();
+    const obj = evt?.data || {};
+    const outcomeType = String(obj?.outcome?.type || "").toLowerCase();
+    if (evtType !== "charge.creation.succeeded" || (outcomeType && outcomeType !== "venta_exitosa")) {
+      return new Response(JSON.stringify({ ok: true, ignored: true, type: evtType || "unknown" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
     const meta = obj?.metadata || evt?.metadata || {};
     dni = String(meta?.dni || "").trim();
     itemId = String(meta?.item_id || "").trim();
     externalId = String(obj?.id || evt?.id || "").trim();
-    amountCents = Number(obj?.amount_total ?? obj?.amount ?? 0);
-    currency = String(obj?.currency || "PEN").toUpperCase().slice(0, 8);
+    amountCents = Number(obj?.amount ?? 0);
+    currency = String(obj?.currency_code || obj?.currency || "PEN").toUpperCase().slice(0, 8);
   }
 
   if (!/^\d{8}$/.test(dni) || !itemId || !externalId || !Number.isFinite(amountCents) || amountCents <= 0) {

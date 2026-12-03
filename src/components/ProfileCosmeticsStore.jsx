@@ -201,15 +201,38 @@ export default function ProfileCosmeticsStore({
         return;
       }
       if (res?.ok && res?.checkout_url) {
+        let safeUrl = '';
+        try {
+          const parsedUrl = new URL(String(res.checkout_url).trim());
+          const host = parsedUrl.hostname.toLowerCase();
+          const isAllowedMp =
+            parsedUrl.protocol === 'https:' &&
+            (host === 'mercadopago.com' ||
+              host.endsWith('.mercadopago.com') ||
+              host === 'mercadopago.com.pe' ||
+              host.endsWith('.mercadopago.com.pe') ||
+              host.endsWith('.mercadolibre.com') ||
+              host.endsWith('.mercadolibre.com.pe'));
+          if (isAllowedMp) safeUrl = parsedUrl.toString();
+        } catch {
+          safeUrl = '';
+        }
+        if (!safeUrl) {
+          setStoreMsg({
+            type: 'err',
+            text: 'Enlace de pago bloqueado por seguridad: dominio fuera de lista blanca Mercado Pago.',
+          });
+          return;
+        }
         const label = res.nombre || item.nombre || item.name || item.item_id;
         setPendingCheckout({
           itemName: label,
-          url: res.checkout_url,
+          url: safeUrl,
           sandbox: Boolean(res.sandbox),
         });
-        const popup = window.open(res.checkout_url, '_blank', 'noopener,noreferrer');
+        const popup = window.open(safeUrl, '_blank', 'noopener,noreferrer');
         if (!popup) {
-          window.location.href = res.checkout_url;
+          window.location.href = safeUrl;
         }
       } else {
         setStoreMsg({

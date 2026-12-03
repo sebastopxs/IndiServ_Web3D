@@ -227,14 +227,15 @@ export async function openTechnicalPdfReport(ticketData, user = null) {
     // fallback sin QR si falla el generador
   }
 
+  const safeImgRe = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
   const isPro = String(user?.plan_tier || '').toLowerCase() === 'pro';
   const safeBanner =
-    typeof user?.banner_data === 'string' && user.banner_data.startsWith('data:image/')
-      ? user.banner_data
+    typeof user?.banner_data === 'string' && safeImgRe.test(user.banner_data.trim())
+      ? user.banner_data.trim()
       : '';
   const safeAvatar =
-    typeof user?.avatar_data === 'string' && user.avatar_data.startsWith('data:image/')
-      ? user.avatar_data
+    typeof user?.avatar_data === 'string' && safeImgRe.test(user.avatar_data.trim())
+      ? user.avatar_data.trim()
       : '';
   const bannerHtml = safeBanner
     ? `<div class="cover-banner"><img src="${escHtml(safeBanner)}" alt="Portada del operador" /></div>`
