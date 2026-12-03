@@ -9,7 +9,7 @@ import { Network } from '@capacitor/network';
 import { supabase } from '../supabaseClient';
 import { runLocalDeviceAudit } from '../utils/deviceAuditFallback';
 import { recordMobileEvent } from '../utils/cloudHistory';
-import { runInternetSpeedTest } from '../utils/speedtest';
+import OoklaSpeedtestCard from './OoklaSpeedtestCard';
 import {
   resolveCommercialDeviceName,
   resolveCommercialSocName,
@@ -20,7 +20,7 @@ import {
   Cpu, BatteryCharging, Wifi, MonitorPlay, Play, Square,
   Activity, RefreshCw, HardDrive, MemoryStick, Thermometer,
   Sparkles, CheckCircle2, AlertTriangle, ShieldAlert, Box, Zap, Stethoscope, Snowflake,
-  CloudUpload, Gauge, ArrowDown, ArrowUp,
+  CloudUpload,
 } from 'lucide-react';
 
 const HardwareInfo = registerPlugin('HardwareInfo');
@@ -103,49 +103,9 @@ export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D
   const [savedAiId, setSavedAiId] = useState(null);
   const [savingStress, setSavingStress] = useState(false);
   const [savedStressId, setSavedStressId] = useState(null);
-  const [netTestRunning, setNetTestRunning] = useState(false);
-  const [netTestPhase, setNetTestPhase] = useState('');
-  const [netTestResult, setNetTestResult] = useState(null);
-  const [netTestError, setNetTestError] = useState('');
-  const netAbortRef = useRef(null);
   const workersRef = useRef([]);
   const timerRef = useRef(null);
   const aiEnrichedRef = useRef(false);
-
-  useEffect(() => () => {
-    netAbortRef.current?.abort();
-  }, []);
-
-  const handleRunNetTest = useCallback(async () => {
-    if (netTestRunning) {
-      netAbortRef.current?.abort();
-      setNetTestRunning(false);
-      setNetTestPhase('');
-      return;
-    }
-    const controller = new AbortController();
-    netAbortRef.current = controller;
-    setNetTestRunning(true);
-    setNetTestError('');
-    setNetTestPhase('Conectando con nodo de medición…');
-    try {
-      const res = await runInternetSpeedTest({
-        signal: controller.signal,
-        onProgress: ({ label }) => setNetTestPhase(label),
-      });
-      if (res?.aborted) return;
-      if (!res?.ok) {
-        setNetTestError(res?.error || 'No se pudo medir la conexión.');
-        return;
-      }
-      setNetTestResult(res);
-    } catch {
-      setNetTestError('Error inesperado al medir la velocidad.');
-    } finally {
-      setNetTestRunning(false);
-      setNetTestPhase('');
-    }
-  }, [netTestRunning]);
 
   const scanDevice = useCallback(async () => {
     setScanning(true);
@@ -784,100 +744,8 @@ export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D
                 </div>
               </div>
 
-              {/* Test de Velocidad de Internet (Ping, Jitter, Pérdida, Bajada y Subida) */}
-              <div className="bg-[#131c2e] border border-slate-800 rounded-xl p-4 space-y-3">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div>
-                    <div className="flex items-center gap-2 text-cyan-400 text-[10px] font-semibold uppercase tracking-wide">
-                      <Gauge className="w-3.5 h-3.5" /> Test de Velocidad de Internet
-                    </div>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
-                      Ping, jitter, pérdida de paquetes, bajada y subida (en memoria, sin archivos).
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleRunNetTest}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                      netTestRunning
-                        ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30'
-                        : 'bg-cyan-500/20 text-cyan-200 border border-cyan-500/40 hover:bg-cyan-500/30'
-                    }`}
-                  >
-                    {netTestRunning ? (
-                      <>
-                        <Square className="w-3.5 h-3.5" /> Cancelar
-                      </>
-                    ) : (
-                      <>
-                        <Zap className="w-3.5 h-3.5" /> Medir Internet
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                {netTestRunning && (
-                  <div className="flex items-center gap-2 text-xs text-cyan-300 bg-cyan-500/10 border border-cyan-500/20 rounded-lg px-3 py-2">
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
-                    <span>{netTestPhase || 'Midiendo conexión…'}</span>
-                  </div>
-                )}
-
-                {netTestError && !netTestRunning && (
-                  <div className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/25 rounded-lg px-3 py-2">
-                    {netTestError}
-                  </div>
-                )}
-
-                {netTestResult && (
-                  <div className="space-y-2.5">
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                      <div className="bg-[#0d1424] border border-slate-800/90 rounded-lg p-2.5">
-                        <div className="flex items-center gap-1 text-[10px] text-emerald-400 uppercase font-semibold">
-                          <ArrowDown className="w-3 h-3" /> Bajada
-                        </div>
-                        <p className="text-base font-bold text-white font-mono mt-0.5">
-                          {netTestResult.downloadMbps} <span className="text-[10px] text-slate-400 font-normal">Mbps</span>
-                        </p>
-                      </div>
-                      <div className="bg-[#0d1424] border border-slate-800/90 rounded-lg p-2.5">
-                        <div className="flex items-center gap-1 text-[10px] text-sky-400 uppercase font-semibold">
-                          <ArrowUp className="w-3 h-3" /> Subida
-                        </div>
-                        <p className="text-base font-bold text-white font-mono mt-0.5">
-                          {netTestResult.uploadMbps} <span className="text-[10px] text-slate-400 font-normal">Mbps</span>
-                        </p>
-                      </div>
-                      <div className="bg-[#0d1424] border border-slate-800/90 rounded-lg p-2.5">
-                        <div className="text-[10px] text-violet-400 uppercase font-semibold">Ping</div>
-                        <p className="text-base font-bold text-white font-mono mt-0.5">
-                          {netTestResult.pingMs} <span className="text-[10px] text-slate-400 font-normal">ms</span>
-                        </p>
-                      </div>
-                      <div className="bg-[#0d1424] border border-slate-800/90 rounded-lg p-2.5">
-                        <div className="text-[10px] text-amber-400 uppercase font-semibold">Jitter</div>
-                        <p className="text-base font-bold text-white font-mono mt-0.5">
-                          {netTestResult.jitterMs} <span className="text-[10px] text-slate-400 font-normal">ms</span>
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 text-[11px] flex-wrap">
-                      <span
-                        className={`px-2 py-0.5 rounded-full border font-semibold ${
-                          netTestResult.qualityLevel === 'ok'
-                            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                            : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                        }`}
-                      >
-                        {netTestResult.qualityLabel}
-                      </span>
-                      <span className="text-slate-400 font-mono">
-                        Pérdida: {netTestResult.lossPct}% · Nodo: Cloudflare
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
+              {/* Test de Velocidad de Internet estilo Ookla (Multi-flujo 8x DL / 4x UL) */}
+              <OoklaSpeedtestCard />
             </div>
           )}
 
