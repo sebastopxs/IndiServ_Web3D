@@ -221,7 +221,7 @@ export default function ClientServiceReceipt({
                   </div>
                 );
               })}
-              {batPct != null && (
+              {deviceKind === 'laptop' && batPct != null && (
                 <div className="sm:col-span-2 rounded-xl bg-slate-900/60 border border-slate-800/80 px-3.5 py-2.5 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     <BatteryCharging className="w-4 h-4 text-emerald-400 shrink-0" />
