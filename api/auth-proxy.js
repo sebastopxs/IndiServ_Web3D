@@ -26,7 +26,9 @@ const RESET_WINDOW_MS = 3_600_000;
 const RESET_MAX_HITS = 6;
 const PUB_TKT_MAX_HITS = 15;
 const HONEY_MAX_HITS = 5;
-const OAUTH_DNI_MAX_HITS = 8;
+const OAUTH_DNI_MAX_HITS = 5;
+const REG_INIT_WINDOW_MS = 300_000;
+const REG_INIT_MAX_HITS = 6;
 
 const ALLOWED_ACTIONS = new Set([
   'login_init',
@@ -43,6 +45,7 @@ const ALLOWED_ACTIONS = new Set([
   'store_create_checkout',
   'store_redeem_voucher',
   'admin_issue_voucher',
+  'admin_migrate_legacy_hashes',
   'public_profile_get',
   'devices_list',
   'device_revoke',
@@ -170,6 +173,9 @@ async function checkVisitorRateLimit(ip, action) {
   }
   if (action === 'oauth_check_dni') {
     return consumeDistributedBucket(`oauth_dni:${ip}`, VISITOR_WINDOW_MS, OAUTH_DNI_MAX_HITS);
+  }
+  if (action === 'register_init') {
+    return consumeDistributedBucket(`reg_init:${ip}`, REG_INIT_WINDOW_MS, REG_INIT_MAX_HITS);
   }
   return true;
 }

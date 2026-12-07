@@ -299,7 +299,7 @@ async function verifyUserCredentialsAndMigrate(
     if (matched) {
       needsUpgrade = true;
     }
-  } else if (stored.startsWith("indiserv_v1$")) {
+  } else if (stored.startsWith("indiserv_v1$") && Deno.env.get("DISABLE_LEGACY_V1_HASH") !== "true") {
     const candidateV1 = await computeLegacyV1Hash(cleanDni, plainPassword);
     if (timingSafeEqualStr(stored, candidateV1)) {
       matched = true;
@@ -1299,6 +1299,67 @@ Deno.serve(async (req: Request) => {
     }
 
     // -------------------------------------------------------------------------
+    // 2C-4B. ADMIN MIGRATE LEGACY HASHES (Envuelve en lote indiserv_v1$ -> PBKDF2-210k)
+    // -------------------------------------------------------------------------
+    if (action === "admin_migrate_legacy_hashes") {
+      const sess = await requireActiveSession(admin, body);
+      if (!sess.ok) {
+        return json({ ok: false, session_expired: true, error: "Sesión expirada. Vuelva a iniciar sesión." }, 401);
+      }
+      const isEnvAdmin = getEnvAdminDnis().has(sess.dni);
+      if (sess.rol !== "admin" && !isEnvAdmin) {
+        return json({ ok: false, forbidden: true, error: "Solo administradores pueden migrar hashes legacy." }, 403);
+      }
+      if (!otpPepper || otpPepper.length < 16) {
+        return json({ ok: false, error: "Secreto OTP_PEPPER requerido para migrar hashes." }, 500);
+      }
+      const { data: rlMig } = await admin.rpc("consumir_rate_limit", {
+        p_key: `admin_mig:${sess.dni}`,
+        p_window_sec: 300,
+        p_max_hits: 5,
+      });
+      if (rlMig && rlMig.allowed === false) {
+        return json({ ok: false, error: `Demasiadas solicitudes de migración. Espera ${rlMig.wait_sec || 60} s.` }, 429);
+      }
+
+      const batchLimit = Math.max(1, Math.min(40, Number(body?.limit || 20)));
+      const { data: legacyRows, error: legErr } = await admin
+        .from("usuarios_app")
+        .select("dni, password_hash")
+        .like("password_hash", "indiserv_v1$%")
+        .limit(batchLimit);
+
+      if (legErr) {
+        return json({ ok: false, error: "No se pudieron consultar cuentas heredadas." }, 500);
+      }
+
+      let migrated = 0;
+      for (const row of legacyRows || []) {
+        const oldHash = String(row.password_hash || "").trim();
+        const rowDni = String(row.dni || "").trim();
+        if (!rowDni || !oldHash.startsWith("indiserv_v1$")) continue;
+        const wrappedHash = await hashPasswordPbkdf2(oldHash, otpPepper, "indiserv_pbkdf2_v1");
+        const { error: updErr } = await admin
+          .from("usuarios_app")
+          .update({ password_hash: wrappedHash })
+          .eq("dni", rowDni)
+          .eq("password_hash", oldHash);
+        if (!updErr) migrated += 1;
+      }
+
+      const { count: remainingCount } = await admin
+        .from("usuarios_app")
+        .select("dni", { count: "exact", head: true })
+        .like("password_hash", "indiserv_v1$%");
+
+      return json({
+        ok: true,
+        migrated,
+        remaining: typeof remainingCount === "number" ? remainingCount : 0,
+      });
+    }
+
+    // -------------------------------------------------------------------------
     // 2C-5. PUBLIC OPERATOR CARD (Solo identidad visual opcional; CERO DNI/correo/3D)
     // -------------------------------------------------------------------------
     if (action === "public_profile_get") {
@@ -1654,10 +1715,11 @@ Deno.serve(async (req: Request) => {
     // 2H. OAUTH 2.0 SOCIAL (GOOGLE / GITHUB) — CENTRALIZADO CON RATE-LIMIT Y RBAC
     // -------------------------------------------------------------------------
     if (action === "oauth_check_dni") {
+      const chkStartedMs = performance.now();
       const { data: rlIp } = await admin.rpc("consumir_rate_limit", {
         p_key: `oauth_dni_ip:${ip}`,
         p_window_sec: 60,
-        p_max_hits: 8,
+        p_max_hits: 5,
       });
       if (rlIp && rlIp.allowed === false) {
         return json(
@@ -1674,7 +1736,7 @@ Deno.serve(async (req: Request) => {
       const { data: rlDni } = await admin.rpc("consumir_rate_limit", {
         p_key: `oauth_dni_val:${dni}`,
         p_window_sec: 300,
-        p_max_hits: 6,
+        p_max_hits: 4,
       });
       if (rlDni && rlDni.allowed === false) {
         return json(
@@ -1685,12 +1747,14 @@ Deno.serve(async (req: Request) => {
 
       if (isHoney(dni, "")) {
         await logHoneyAlert(admin, "CREDENCIAL_SENUELO_PRE_OAUTH_EDGE", `DNI='${dni}'`, ip);
+        await ensureMinElapsedMs(chkStartedMs, 180, 70);
         return json({ ok: true, existe: false });
       }
 
       const { data: padron } = await admin.rpc("verificar_padron_dni", { p_dni: dni });
       const existe = Boolean(padron?.existe || padron?.ya_registrado);
-      // Respuesta mínima sin exponer si ya tiene cuenta para evitar oráculo de enumeración
+      await ensureMinElapsedMs(chkStartedMs, 180, 70);
+      // Respuesta mínima con latencia igualada (sin exponer si ya tiene cuenta)
       return json({ ok: true, existe });
     }
 
@@ -1807,12 +1871,12 @@ Deno.serve(async (req: Request) => {
               403
             );
           }
-          const { data: otherMail } = await admin
+          const { data: otherMailRows } = await admin
             .from("usuarios_app")
             .select("dni")
             .ilike("correo", verifiedEmail)
-            .maybeSingle();
-          if (otherMail) {
+            .limit(2);
+          if (Array.isArray(otherMailRows) && otherMailRows.length > 0) {
             return json(
               { ok: false, error: "Este correo social ya se encuentra vinculado a otro DNI en el sistema." },
               409
@@ -1847,12 +1911,25 @@ Deno.serve(async (req: Request) => {
           });
         }
       } else {
-        const { data: byMail } = await admin
+        const { data: byMailRows, error: byMailErr } = await admin
           .from("usuarios_app")
           .select("dni, correo, nickname, avatar_data, rol, password_hash")
           .ilike("correo", verifiedEmail)
-          .maybeSingle();
+          .limit(2);
 
+        if (byMailErr) {
+          return json({ ok: false, error: "No se pudo consultar la cuenta asociada al correo." }, 500);
+        }
+        if (Array.isArray(byMailRows) && byMailRows.length > 1) {
+          return json(
+            {
+              ok: false,
+              error: "Conflicto de cuentas asociadas al mismo correo. Ingresa tu DNI explícitamente o contacta soporte.",
+            },
+            409
+          );
+        }
+        const byMail = Array.isArray(byMailRows) && byMailRows.length === 1 ? byMailRows[0] : null;
         if (!byMail) {
           return json({
             ok: true,
@@ -2011,6 +2088,19 @@ Deno.serve(async (req: Request) => {
     // 3. REGISTER INIT (Valida padrón + envía OTP 6 dígitos al correo)
     // -------------------------------------------------------------------------
     if (action === "register_init") {
+      const regStartedMs = performance.now();
+      const { data: rlRegIp } = await admin.rpc("consumir_rate_limit", {
+        p_key: `reg_init_ip:${ip}`,
+        p_window_sec: 300,
+        p_max_hits: 6,
+      });
+      if (rlRegIp && rlRegIp.allowed === false) {
+        return json(
+          { ok: false, error: `Demasiados intentos de registro. Espere ${rlRegIp.wait_sec || 60} s.` },
+          429
+        );
+      }
+
       const dni = String(body?.dni || "").trim();
       const nickname = String(body?.nickname || "").trim();
       const correo = String(body?.correo || "").trim().toLowerCase();
@@ -2030,19 +2120,38 @@ Deno.serve(async (req: Request) => {
       if (pwdErr) {
         return json({ ok: false, error: pwdErr }, 400);
       }
+
+      const { data: rlRegDni } = await admin.rpc("consumir_rate_limit", {
+        p_key: `reg_init_dni:${dni}`,
+        p_window_sec: 900,
+        p_max_hits: 4,
+      });
+      if (rlRegDni && rlRegDni.allowed === false) {
+        return json(
+          { ok: false, error: `Demasiados intentos para este DNI. Espere ${rlRegDni.wait_sec || 60} s.` },
+          429
+        );
+      }
+
+      const neutralRegisterError =
+        "No fue posible iniciar el registro con los datos ingresados. Verifica que tu DNI figure en el padrón habilitado y que el DNI o correo no tengan ya una cuenta activa.";
+
       const passwordHash = await hashPasswordPbkdf2(plainPassword, otpPepper);
 
       if (isHoney(dni, correo)) {
         await logHoneyAlert(admin, "CREDENCIAL_SENUELO_REGISTRO_OTP", `DNI='${dni}' correo='${correo}'`, ip);
-        return json({ ok: false, error: "El DNI no figura en el padrón oficial público UNMSM." });
+        await ensureMinElapsedMs(regStartedMs, 350, 90);
+        return json({ ok: false, error: neutralRegisterError });
       }
 
-      const { data: padron } = await admin.rpc("verificar_padron_dni", { p_dni: dni });
-      if (!padron?.existe) {
-        return json({ ok: false, error: "El DNI no figura en el padrón oficial público UNMSM." });
-      }
-      if (padron?.ya_registrado) {
-        return json({ ok: false, error: "Este DNI ya tiene una cuenta registrada. Inicie sesión." });
+      const [{ data: padron }, { data: emailRows }] = await Promise.all([
+        admin.rpc("verificar_padron_dni", { p_dni: dni }),
+        admin.from("usuarios_app").select("dni").ilike("correo", correo).limit(1),
+      ]);
+      const emailInUse = Array.isArray(emailRows) && emailRows.length > 0;
+      if (!padron?.existe || padron?.ya_registrado || emailInUse) {
+        await ensureMinElapsedMs(regStartedMs, 350, 90);
+        return json({ ok: false, error: neutralRegisterError });
       }
 
       const lim = await checkDniOtpLimits(admin, dni);
