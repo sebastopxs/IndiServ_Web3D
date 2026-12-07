@@ -29,6 +29,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(MaintenancePlugin.class);
         registerPlugin(BiometricAuthPlugin.class);
         registerPlugin(SessionVaultPlugin.class);
+        registerPlugin(AppUpdaterPlugin.class);
         super.onCreate(savedInstanceState);
         handleIncomingOAuthIntent(getIntent());
 

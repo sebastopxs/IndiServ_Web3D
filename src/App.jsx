@@ -13,6 +13,8 @@ import MobileMaintenanceView from './components/MobileMaintenanceView';
 import MobileAccountView from './components/MobileAccountView';
 import PublicOperatorCard from './components/PublicOperatorCard';
 import TicketLookupBar from './components/TicketLookupBar';
+import AppUpdateModal from './components/AppUpdateModal';
+import ClientServiceReceipt from './components/ClientServiceReceipt';
 
 const ChassisScene = lazy(() => import('./components/ChassisScene'));
 import { mapTelemetryTo3DProfile } from './utils/hardwareMapper';
@@ -31,6 +33,7 @@ import {
 import {
   RotateCcw, Maximize2, Minimize2, EyeOff, Eye, FileDown,
   Box, Search, Smartphone, LogOut, Stethoscope, Snowflake, ArrowLeft, User, Flame,
+  ReceiptText, QrCode,
 } from 'lucide-react';
 
 const FALLBACK = {
@@ -233,6 +236,22 @@ export default function App() {
     () => new URLSearchParams(window.location.search).get('ticket')?.trim() || '',
     []
   );
+
+  const initialSharedClientMode = useMemo(() => {
+    try {
+      const qs = new URLSearchParams(window.location.search);
+      const hash = new URLSearchParams(String(window.location.hash || '').replace(/^#/, ''));
+      const hasTicket = Boolean(qs.get('ticket')?.trim());
+      const hasShare = Boolean(hash.get('st')?.trim() || qs.get('st')?.trim());
+      const explicitClient = qs.get('vista')?.trim()?.toLowerCase() === 'cliente';
+      return hasTicket && (explicitClient || (hasShare && !loadSessionToken()));
+    } catch {
+      return false;
+    }
+  }, []);
+
+  const [viewClientReceipt, setViewClientReceipt] = useState(initialSharedClientMode);
+  const [pairedPcTicket, setPairedPcTicket] = useState(null);
 
   const [publicOperatorSlug, setPublicOperatorSlug] = useState(
     () => new URLSearchParams(window.location.search).get('operador')?.trim().toLowerCase() || ''
@@ -474,6 +493,9 @@ export default function App() {
       setTelemetry(parsed);
       setIsLive(true);
       setStatusMessage(null);
+      if (stParam && parsed?.id_ticket) {
+        setPairedPcTicket(parsed);
+      }
     } catch {
       setStatusMessage('[Error de conexión con base de datos]');
       setTelemetry({ ...FALLBACK, id_ticket: ticketParam, ticket_id: ticketParam });
@@ -635,19 +657,22 @@ export default function App() {
 
   if (publicOperatorSlug) {
     return (
-      <PublicOperatorCard
-        slug={publicOperatorSlug}
-        onClose={() => {
-          setPublicOperatorSlug('');
-          try {
-            const url = new URL(window.location.href);
-            url.searchParams.delete('operador');
-            window.history.replaceState({}, '', url.toString());
-          } catch {
-            // noop
-          }
-        }}
-      />
+      <>
+        <PublicOperatorCard
+          slug={publicOperatorSlug}
+          onClose={() => {
+            setPublicOperatorSlug('');
+            try {
+              const url = new URL(window.location.href);
+              url.searchParams.delete('operador');
+              window.history.replaceState({}, '', url.toString());
+            } catch {
+              // noop
+            }
+          }}
+        />
+        <AppUpdateModal />
+      </>
     );
   }
 
@@ -656,27 +681,31 @@ export default function App() {
       <div className="min-h-screen w-full bg-[#090c12] text-slate-100 flex flex-col items-center justify-center p-4">
         <div className="w-8 h-8 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin mb-3" />
         <p className="text-xs font-medium text-slate-300">Verificando sesión segura (15 min)…</p>
+        <AppUpdateModal />
       </div>
     );
   }
 
   if (!guestUnlocked && !authUser) {
     return (
-      <MobileAuthView
-        initialNotice={authNotice}
-        onAuthenticated={(user) => {
-          setAuthNotice('');
-          setAuthUser(user);
-          setTabHistory([]);
-          setActiveTab('scanner');
-        }}
-        onGuestDemo={() => {
-          setAuthNotice('');
-          setGuestUnlocked(true);
-          setTabHistory([]);
-          setActiveTab('scanner');
-        }}
-      />
+      <>
+        <MobileAuthView
+          initialNotice={authNotice}
+          onAuthenticated={(user) => {
+            setAuthNotice('');
+            setAuthUser(user);
+            setTabHistory([]);
+            setActiveTab('scanner');
+          }}
+          onGuestDemo={() => {
+            setAuthNotice('');
+            setGuestUnlocked(true);
+            setTabHistory([]);
+            setActiveTab('scanner');
+          }}
+        />
+        <AppUpdateModal />
+      </>
     );
   }
 
@@ -787,6 +816,7 @@ export default function App() {
           <div className="flex-1 overflow-hidden">
             <TicketLookupBar
               user={authUser}
+              initialPairedTicket={pairedPcTicket}
               onSelectTicket={handleSelectTicketFromMobile}
               onRequestLogin={() => setGuestUnlocked(false)}
             />
@@ -826,6 +856,12 @@ export default function App() {
             />
           </div>
         </div>
+      ) : viewClientReceipt && !loading && telemetry ? (
+        <ClientServiceReceipt
+          telemetry={telemetry}
+          onOpen3D={() => setViewClientReceipt(false)}
+          onDownloadPdf={() => openTechnicalPdfReport(telemetry, authUser)}
+        />
       ) : (
         <>
 
@@ -905,6 +941,21 @@ export default function App() {
                 <ToolbarBtn icon={Flame} label={thermalMode ? 'Térmico ON' : 'Térmico'} active={thermalMode} onClick={() => setThermalMode((v) => !v)} />
                 <ToolbarBtn icon={showCase ? EyeOff : Eye} label={showCase ? 'Sin Chasis' : 'Chasis'} onClick={() => setShowCase((v) => !v)} />
                 <div className="hidden sm:block w-px h-5 bg-white/[0.08]" />
+                {isLive && telemetry && (
+                  <ToolbarBtn
+                    icon={ReceiptText}
+                    label="Recibo Cliente"
+                    onClick={() => setViewClientReceipt(true)}
+                  />
+                )}
+                {authUser && pairedPcTicket && (
+                  <ToolbarBtn
+                    icon={QrCode}
+                    label="Comparar PC"
+                    active
+                    onClick={() => navigateToTab('tickets')}
+                  />
+                )}
                 <button onClick={() => openTechnicalPdfReport(telemetry, authUser)} className="hidden sm:flex items-center gap-1.5 text-[11px] font-semibold text-[#03160f] bg-emerald-500 hover:bg-emerald-400 px-3 py-1.5 rounded-xl shadow-[0_0_16px_rgba(16,185,129,0.28)]">
                   <FileDown className="w-3.5 h-3.5" /> Reporte PDF
                 </button>
@@ -948,6 +999,7 @@ export default function App() {
           <MobileNavBtn icon={User} label="Cuenta" active={activeTab === 'account'} onClick={() => navigateToTab('account')} avatarUrl={authUser?.avatar_data} />
         </nav>
       )}
+      <AppUpdateModal />
     </div>
   );
 }

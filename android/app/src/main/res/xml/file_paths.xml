@@ -3,4 +3,5 @@
     <!-- Alcance restringido a directorios privados de la app (sin exponer la raíz externa '.') -->
     <external-files-path name="app_images" path="Pictures/" />
     <cache-path name="my_cache_images" path="share/" />
+    <cache-path name="apk_updates" path="updates/" />
 </paths>

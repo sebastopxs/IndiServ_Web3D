@@ -14,9 +14,29 @@ import {
 import {
   Search, Laptop, Monitor, Smartphone, ArrowRight, RefreshCw, Lock, LogIn,
   ShieldAlert, Calendar, Layers, ArrowUpDown, AlertTriangle, Filter, CheckCircle2,
-  GitCompareArrows, X, BarChart3,
+  GitCompareArrows, X, BarChart3, QrCode, Link2,
 } from 'lucide-react';
 import { compareTickets, computeFleetAnalytics } from '../utils/upgradeAndCompare';
+
+function parseQrOrTicketInput(rawInput) {
+  const cleaned = String(rawInput || '').trim();
+  if (!cleaned) return { ticketId: '', shareToken: '' };
+  try {
+    if (/^https?:\/\//i.test(cleaned) || cleaned.includes('ticket=')) {
+      const normalized = /^https?:\/\//i.test(cleaned)
+        ? cleaned
+        : `https://indiserv.local/${cleaned.replace(/^\/+/, '')}`;
+      const u = new URL(normalized);
+      const hashParams = new URLSearchParams(String(u.hash || '').replace(/^#/, ''));
+      const ticketId = (u.searchParams.get('ticket') || '').trim();
+      const shareToken = (hashParams.get('st') || u.searchParams.get('st') || '').trim();
+      if (ticketId) return { ticketId, shareToken };
+    }
+  } catch {
+    // Fallback a ID directo
+  }
+  return { ticketId: cleaned, shareToken: '' };
+}
 
 function classifyDevice(item) {
   const specs = item.specs_json || {};
@@ -75,7 +95,7 @@ function getDateKey(isoDate) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin }) {
+export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, initialPairedTicket = null }) {
   const [query, setQuery] = useState('');
   const [filterText, setFilterText] = useState('');
   const [deviceFilter, setDeviceFilter] = useState('all'); // 'all' | 'laptop' | 'desktop' | 'phone' | 'alerts'
@@ -90,6 +110,20 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin }
   const [compareMode, setCompareMode] = useState(false);
   const [compareIds, setCompareIds] = useState([]);
   const [showCompareModal, setShowCompareModal] = useState(false);
+
+  // Emparejamiento PC -> Móvil por QR o enlace compartido
+  const [showPairPanel, setShowPairPanel] = useState(false);
+  const [pairInput, setPairInput] = useState('');
+  const [pairLoading, setPairLoading] = useState(false);
+  const [pairError, setPairError] = useState('');
+  const [manualPairedTicket, setManualPairedTicket] = useState(null);
+  const [dismissedInitialId, setDismissedInitialId] = useState(null);
+
+  const pairedTicket =
+    manualPairedTicket ||
+    (initialPairedTicket?.id_ticket && initialPairedTicket.id_ticket !== dismissedInitialId
+      ? initialPairedTicket
+      : null);
 
   const ownerDni = user?.dni ? String(user.dni).trim() : '';
 
@@ -133,15 +167,44 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin }
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const cleaned = query.trim();
-    if (!cleaned) return;
-    if (isHoneyTicket(cleaned)) {
+    const { ticketId, shareToken } = parseQrOrTicketInput(query);
+    if (!ticketId) return;
+    if (isHoneyTicket(ticketId)) {
       triggerHoneytokenAlert(
         'TICKET_SENUELO_BUSCADOR',
-        `Intento de consulta manual sobre ticket trampa o payload '${cleaned.slice(0, 80)}'`
+        `Intento de consulta manual sobre ticket trampa o payload '${ticketId.slice(0, 80)}'`
       );
     }
-    onSelectTicket(cleaned);
+    onSelectTicket(ticketId, shareToken);
+  };
+
+  const handlePairPcSubmit = async (e) => {
+    e.preventDefault();
+    const { ticketId, shareToken } = parseQrOrTicketInput(pairInput);
+    if (!ticketId) return;
+    setPairLoading(true);
+    setPairError('');
+    try {
+      const saved = loadSessionToken();
+      const res = await callAuthOtp({
+        action: 'ticket_get_public',
+        ticket_id: ticketId,
+        ...(shareToken ? { share_token: shareToken } : {}),
+        ...(saved ? { session_token: saved.token, device_hash: saved.deviceHash } : {}),
+      });
+      if (!res?.ok || !res?.ticket) {
+        setPairError(res?.error || 'No se pudo emparejar ese ticket. Verifica el enlace QR del PC.');
+      } else {
+        const t = { ...res.ticket, share_token: res.ticket.share_token || shareToken || null };
+        setManualPairedTicket(t);
+        setPairInput('');
+        setShowPairPanel(false);
+      }
+    } catch {
+      setPairError('Error de conexión al emparejar el PC.');
+    } finally {
+      setPairLoading(false);
+    }
   };
 
   const handleToggleHoneyAlerts = async () => {
@@ -182,10 +245,11 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin }
 
   const comparisonResult = useMemo(() => {
     if (compareIds.length !== 2) return null;
-    const t1 = recent.find((r) => r.id_ticket === compareIds[0]);
-    const t2 = recent.find((r) => r.id_ticket === compareIds[1]);
+    const pool = pairedTicket ? [pairedTicket, ...recent] : recent;
+    const t1 = pool.find((r) => r.id_ticket === compareIds[0]);
+    const t2 = pool.find((r) => r.id_ticket === compareIds[1]);
     return t1 && t2 ? compareTickets(t1, t2) : null;
-  }, [compareIds, recent]);
+  }, [compareIds, recent, pairedTicket]);
 
   const toggleCompareTicket = (ticketId) => {
     setCompareIds((prev) => {
@@ -374,14 +438,14 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin }
             )}
           </div>
 
-          <form onSubmit={handleSubmit} className="flex gap-2">
-            <div className="relative flex-1">
+          <form onSubmit={handleSubmit} className="flex flex-wrap sm:flex-nowrap gap-2">
+            <div className="relative flex-1 min-w-[200px]">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Abrir reporte exacto: Ej. 6130-SCAN-556D3C22"
+                placeholder="ID de ticket o enlace QR del PC (Ej. ?ticket=...#st=...)"
                 className="w-full bg-[#101521] border border-slate-700 focus:border-emerald-400 rounded-xl pl-10 pr-3 py-2.5 text-sm text-white outline-none"
               />
             </div>
@@ -391,7 +455,111 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin }
             >
               Abrir 3D
             </button>
+            <button
+              type="button"
+              onClick={() => setShowPairPanel((v) => !v)}
+              className={`px-3.5 py-2.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 ${
+                showPairPanel
+                  ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400/50'
+                  : 'bg-[#101521] text-cyan-300 border-slate-700 hover:border-cyan-400/50'
+              }`}
+            >
+              <QrCode className="w-4 h-4" /> Emparejar PC
+            </button>
           </form>
+
+          {showPairPanel && (
+            <form
+              onSubmit={handlePairPcSubmit}
+              className="rounded-xl bg-[#0c1220] border border-cyan-500/30 p-3 space-y-2.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-cyan-200 flex items-center gap-1.5">
+                  <Link2 className="w-3.5 h-3.5" /> Emparejar PC → Móvil (pega enlace QR o ID del PC)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowPairPanel(false)}
+                  className="text-slate-400 hover:text-white"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={pairInput}
+                  onChange={(e) => setPairInput(e.target.value)}
+                  placeholder="https://indiserv-web3d.vercel.app/?ticket=...#st=..."
+                  className="flex-1 bg-[#101521] border border-slate-700 focus:border-cyan-400 rounded-lg px-3 py-2 text-xs text-white outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={pairLoading || !pairInput.trim()}
+                  className="px-3.5 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-[#04141d] font-bold text-xs shrink-0"
+                >
+                  {pairLoading ? 'Vinculando…' : 'Vincular'}
+                </button>
+              </div>
+              {pairError && <p className="text-[11px] text-rose-300">{pairError}</p>}
+            </form>
+          )}
+
+          {pairedTicket && (
+            <div className="rounded-xl bg-cyan-500/10 border border-cyan-500/35 p-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-200 border border-cyan-400/35">
+                    PC Emparejado vía QR
+                  </span>
+                  <span className="text-xs font-mono font-bold text-white">{pairedTicket.id_ticket}</span>
+                  <span className="text-xs font-mono text-emerald-300 font-bold">
+                    {Number(pairedTicket.health_score ?? 100)}/100
+                  </span>
+                </div>
+                <p className="text-xs text-slate-200 truncate mt-1">
+                  {getDeviceModelName(pairedTicket)} · {pairedTicket.cpu || 'Telemetría PC'}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onSelectTicket(pairedTicket.id_ticket, pairedTicket.share_token || '')}
+                  className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#03160f] font-bold text-[11px]"
+                >
+                  Abrir 3D
+                </button>
+                {recent.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const other = recent.find((r) => r.id_ticket !== pairedTicket.id_ticket) || recent[0];
+                      if (other) {
+                        setCompareIds([pairedTicket.id_ticket, other.id_ticket]);
+                        setShowCompareModal(true);
+                      }
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-cyan-400/40 text-cyan-200 font-semibold text-[11px] inline-flex items-center gap-1"
+                  >
+                    <GitCompareArrows className="w-3.5 h-3.5" /> Comparar
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setManualPairedTicket(null);
+                    if (initialPairedTicket?.id_ticket) {
+                      setDismissedInitialId(initialPairedTicket.id_ticket);
+                    }
+                  }}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+                  title="Quitar emparejamiento"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Resumen Global de Flota (KPIs + Analítica de Laboratorio) */}

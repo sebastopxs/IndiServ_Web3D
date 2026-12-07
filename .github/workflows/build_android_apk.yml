@@ -75,10 +75,20 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          GH_RUN_NUMBER: ${{ github.run_number }}
+          GH_REPO: ${{ github.repository }}
+          GH_REF: ${{ github.ref }}
+          GH_REF_NAME: ${{ github.ref_name }}
         run: |
           if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
             echo "::error::Faltan secretos de firma Release (ANDROID_KEYSTORE_BASE64/PASSWORD/ALIAS). Se aborta para impedir publicar un APK Debug."
             exit 1
+          fi
+          export ANDROID_VERSION_CODE=$((100 + GH_RUN_NUMBER))
+          if [[ "$GH_REF" == refs/tags/* ]]; then
+            export ANDROID_VERSION_NAME="${GH_REF_NAME#v}"
+          else
+            export ANDROID_VERSION_NAME="2.2.${GH_RUN_NUMBER}"
           fi
           cd android
           chmod +x gradlew
@@ -90,6 +100,29 @@ jobs:
           cd ..
           sha256sum IndiServ_Analytica.apk > SHA256SUMS-Android.txt
           cat SHA256SUMS-Android.txt
+          python3 - <<'PY'
+          import datetime, hashlib, json, os
+          from pathlib import Path
+          apk = Path("IndiServ_Analytica.apk")
+          repo = os.environ.get("GH_REPO", "sebastopxs/IndiServ_Web3D")
+          ref = os.environ.get("GH_REF", "")
+          ref_name = os.environ.get("GH_REF_NAME", "")
+          tag = ref_name if ref.startswith("refs/tags/") else "android-latest"
+          ver_code = int(os.environ.get("ANDROID_VERSION_CODE", "101"))
+          ver_name = os.environ.get("ANDROID_VERSION_NAME", "2.2.0")
+          manifest = {
+              "version_code": ver_code,
+              "version_name": ver_name,
+              "published_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "mandatory": True,
+              "apk_url": f"https://github.com/{repo}/releases/download/{tag}/IndiServ_Analytica.apk",
+              "sha256": hashlib.sha256(apk.read_bytes()).hexdigest(),
+              "size": apk.stat().st_size,
+              "notes": f"Versión Android {ver_name}: auto-actualizador nativo SHA-256, recibo de servicio para clientes y emparejamiento PC→Móvil por QR.",
+          }
+          Path("release-manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+          print(Path("release-manifest.json").read_text(encoding="utf-8"))
+          PY
 
       - name: Generar atestación criptográfica SLSA Build Provenance (Sigstore)
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -119,3 +152,4 @@ jobs:
           files: |
             IndiServ_Analytica.apk
             SHA256SUMS-Android.txt
+            release-manifest.json
