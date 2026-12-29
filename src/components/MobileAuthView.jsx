@@ -39,6 +39,7 @@ import {
   authenticateBiometricLogin,
   disableBiometricLogin,
 } from '../utils/biometric';
+import { useI18n } from '../i18n/context';
 
 function GoogleIconSvg() {
   return (
@@ -72,6 +73,7 @@ function GitHubIconSvg() {
 }
 
 export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNotice = '' }) {
+  const { t } = useI18n();
   const [mode, setMode] = useState('login');
   const [dni, setDni] = useState('');
   const [nick, setNick] = useState('');
@@ -680,24 +682,20 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
             </div>
             <h1 className="text-lg font-semibold text-white">
               {otpChallenge.proposito === 'register'
-                ? 'Confirma tu correo de registro'
+                ? t('auth.otpConfirmEmail')
                 : otpChallenge.proposito === 'password_reset'
-                ? 'Restablecer Contraseña'
-                : 'Nuevo dispositivo detectado'}
+                ? t('auth.resetPwdBtn')
+                : t('auth.otpNewDev')}
             </h1>
             <p className="text-xs text-slate-400 mt-1">
-              {otpChallenge.proposito === 'password_reset' ? (
-                <>Si los datos coinciden con una cuenta activa, enviamos un código de 6 dígitos a <strong className="text-amber-300">{otpChallenge.maskedEmail}</strong>.</>
-              ) : (
-                <>Enviamos un código de 6 dígitos a <strong className="text-cyan-300">{otpChallenge.maskedEmail}</strong>.</>
-              )}
+              {t('auth.otpSentTo', { email: otpChallenge.maskedEmail })}
             </p>
           </div>
 
           <form onSubmit={handleVerifyOtp} className="p-5 space-y-4">
             <div>
               <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-                Código de 6 dígitos
+                {t('auth.otpCodeLabel')}
               </label>
               <input
                 type="text"
@@ -711,8 +709,8 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
               />
               <p className="text-[11px] text-slate-400 mt-1.5 font-mono">
                 {otpChallenge.expLeft > 0
-                  ? `Expira en ${mm}:${ss} · Máximo 5 intentos`
-                  : 'Código expirado. Solicite un reenvío.'}
+                  ? t('auth.expiresIn', { time: `${mm}:${ss}` })
+                  : t('auth.expired')}
               </p>
             </div>
 
@@ -720,7 +718,7 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
               <div className="space-y-3">
                 <div>
                   <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                    Nueva Contraseña (mín. 8 caracteres)
+                    {t('auth.pwdMinLabel')}
                   </label>
                   <input
                     type="password"
@@ -732,7 +730,7 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
                 </div>
                 <div>
                   <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                    Confirmar Nueva Contraseña
+                    {t('auth.repPwdLabel')}
                   </label>
                   <input
                     type="password"
@@ -766,10 +764,10 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
             >
               <ShieldCheck className="w-4 h-4" />
               {loading
-                ? 'Verificando código…'
+                ? t('auth.verifyingCode')
                 : otpChallenge.proposito === 'password_reset'
-                ? 'Restablecer Contraseña'
-                : 'Verificar y Entrar (Sesión 15 min)'}
+                ? t('auth.resetPwdBtn')
+                : t('auth.verifyEnter')}
             </button>
 
             <div className="flex items-center justify-between gap-2 pt-1">
@@ -781,8 +779,8 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 {otpChallenge.resendLeft > 0
-                  ? `Reenviar (${otpChallenge.resendLeft} s)`
-                  : 'Reenviar código'}
+                  ? `${t('auth.resendCode')} (${otpChallenge.resendLeft} s)`
+                  : t('auth.resendCode')}
               </button>
               <button
                 type="button"
@@ -793,7 +791,7 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
                 }}
                 className="text-xs text-slate-400 hover:text-slate-200"
               >
-                ← Cancelar
+                ← {t('common.cancel')}
               </button>
             </div>
           </form>
@@ -824,17 +822,17 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
           </div>
           <h1 className="text-lg font-semibold text-white">
             {mode === 'login'
-              ? 'Portal de Seguridad Técnica'
+              ? t('auth.portalTitle')
               : mode === 'forgot'
-              ? 'Recuperar Contraseña'
-              : 'Registro de Operador'}
+              ? t('auth.recTitle')
+              : t('auth.regTitle')}
           </h1>
           <p className="text-xs text-slate-400 mt-0.5">
             {mode === 'login'
-              ? 'Autenticación para telemetría móvil, tickets y Gemelo Digital 3D.'
+              ? t('auth.portalSub')
               : mode === 'forgot'
-              ? 'Ingrese su DNI y correo registrado para recibir un código de recuperación por Brevo.'
-              : 'Validación contra padrón oficial público UNMSM en Supabase.'}
+              ? t('auth.recSub')
+              : t('auth.regSub')}
           </p>
         </div>
 
@@ -852,12 +850,12 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
               >
                 <Fingerprint className="w-5 h-5 text-cyan-300" />
                 {bioBusy
-                  ? 'Verificando huella…'
-                  : `Ingresar con Huella (${bioStatus.nickname || 'Operador'})`}
+                  ? t('auth.verifyingFp')
+                  : t('auth.fpBtn', { name: bioStatus.nickname || t('acc.operator') })}
               </button>
               <div className="flex items-center gap-2 text-[10px] text-slate-500 uppercase tracking-wider">
                 <div className="h-px flex-1 bg-slate-800" />
-                <span>o con DNI y contraseña</span>
+                <span>{t('auth.orDniPwd')}</span>
                 <div className="h-px flex-1 bg-slate-800" />
               </div>
             </div>
@@ -865,7 +863,7 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
 
           <div>
             <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
-              DNI del Operador (8 dígitos)
+              {t('auth.dniLabel')}
             </label>
             <input
               ref={dniInputRef}
@@ -873,7 +871,7 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
               inputMode="numeric"
               value={dni}
               onChange={(e) => setDni(e.target.value)}
-              placeholder="Ej. 75509123"
+              placeholder={t('auth.dniPh')}
               className="w-full bg-[#0f172a] border border-slate-700 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition-colors"
             />
           </div>
@@ -881,13 +879,13 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
           {mode === 'register' && (
             <div>
               <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                Alias / Nickname Técnico
+                {t('auth.nickLabel')}
               </label>
               <input
                 type="text"
                 value={nick}
                 onChange={(e) => setNick(e.target.value)}
-                placeholder="Ej. op_sistemas"
+                placeholder="op_sistemas"
                 className="w-full bg-[#0f172a] border border-slate-700 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition-colors"
               />
             </div>
@@ -895,7 +893,7 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
 
           <div>
             <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
-              Correo Electrónico
+              {t('auth.emailLabel')}
             </label>
             <input
               type="email"
@@ -909,7 +907,7 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
           {mode !== 'forgot' && (
             <div>
               <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                Contraseña
+                {t('auth.pwdLabel')}
               </label>
               <div className="relative">
                 <input
@@ -939,7 +937,7 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
                 className="accent-cyan-400 w-4 h-4 rounded shrink-0"
               />
               <Fingerprint className="w-4 h-4 text-cyan-400 shrink-0" />
-              <span>Activar acceso rápido con huella digital en este teléfono</span>
+              <span>{t('auth.enableBio')}</span>
             </label>
           )}
 
@@ -952,14 +950,14 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
                   onChange={(e) => setAceptaPolitica(e.target.checked)}
                   className="mt-0.5 accent-emerald-500 w-4 h-4 rounded"
                 />
-                <span>Acepto la Política de Privacidad y Términos (Padrón UNMSM)</span>
+                <span>{t('auth.acceptPolicy', { ver: VERSION_POLITICA })}</span>
               </label>
               <button
                 type="button"
                 onClick={() => setShowPolicyModal(true)}
                 className="shrink-0 text-[11px] font-medium text-cyan-400 hover:text-cyan-300 flex items-center gap-1"
               >
-                <FileText className="w-3.5 h-3.5" /> Leer
+                <FileText className="w-3.5 h-3.5" /> {t('common.open')}
               </button>
             </div>
           )}
@@ -991,19 +989,19 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
               <UserPlus className="w-4 h-4" />
             )}
             {loading
-              ? 'Verificando en Supabase…'
+              ? t('auth.validatingSupa')
               : mode === 'login'
-              ? 'Ingresar a IndiServ'
+              ? t('auth.loginBtn')
               : mode === 'forgot'
-              ? 'Enviar Código de Recuperación'
-              : 'Registrar Cuenta en la Nube'}
+              ? t('auth.sendRecOtp')
+              : t('auth.regCloudBtn')}
           </button>
 
           {mode !== 'forgot' && (
             <div className="space-y-2.5 pt-1">
               <div className="flex items-center gap-2 text-[10px] text-slate-500 uppercase tracking-wider">
                 <div className="h-px flex-1 bg-slate-800" />
-                <span>o ingresa tu DNI y continúa con</span>
+                <span>{t('auth.orDniCont')}</span>
                 <div className="h-px flex-1 bg-slate-800" />
               </div>
 
@@ -1015,14 +1013,14 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
                     className="w-full py-2.5 px-4 rounded-xl bg-[#121928] border border-slate-700 text-slate-200 text-xs font-semibold flex items-center justify-center gap-2.5 opacity-80"
                   >
                     {oauthWaitingProvider === 'google' ? <GoogleIconSvg /> : <GitHubIconSvg />}
-                    <span>Esperando autorización en el navegador...</span>
+                    <span>{t('auth.waitBrowser')}</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleCancelSocialOAuth}
                     className="w-full py-2.5 px-4 rounded-xl bg-rose-950/60 hover:bg-rose-900/60 border border-rose-700/60 text-rose-200 text-xs font-semibold transition-colors"
                   >
-                    ✖ Cancelar espera en navegador
+                    ✖ {t('auth.cancelBrowser')}
                   </button>
                 </div>
               ) : (
@@ -1034,7 +1032,7 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
                     className="w-full py-2.5 px-4 rounded-xl bg-[#121928] hover:bg-[#1c273d] border border-slate-700 hover:border-blue-400/70 text-slate-100 text-xs font-semibold flex items-center justify-center gap-2.5 transition-colors disabled:opacity-50"
                   >
                     <GoogleIconSvg />
-                    <span>Continuar con Google</span>
+                    <span>{t('auth.googleBtn')}</span>
                   </button>
                   <button
                     type="button"
@@ -1043,7 +1041,7 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
                     className="w-full py-2.5 px-4 rounded-xl bg-[#121928] hover:bg-[#1c273d] border border-slate-700 hover:border-slate-300/70 text-slate-100 text-xs font-semibold flex items-center justify-center gap-2.5 transition-colors disabled:opacity-50"
                   >
                     <GitHubIconSvg />
-                    <span>Continuar con GitHub</span>
+                    <span>{t('auth.githubBtn')}</span>
                   </button>
                 </div>
               )}
@@ -1059,7 +1057,7 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
             }}
             className="w-full py-2.5 rounded-xl bg-transparent hover:bg-slate-800/70 border border-slate-700 text-slate-300 text-xs font-medium transition-colors"
           >
-            {mode === 'login' ? 'Crear Nueva Cuenta de Operador' : '← Volver al Inicio de Sesión'}
+            {mode === 'login' ? t('auth.createAccBtn') : `← ${t('auth.backLogin')}`}
           </button>
 
           {mode === 'login' && (
@@ -1072,7 +1070,7 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
               }}
               className="w-full py-2 text-xs font-medium text-amber-300 hover:text-amber-200 inline-flex items-center justify-center gap-1.5 transition-colors"
             >
-              <KeyRound className="w-3.5 h-3.5" /> ¿Olvidaste tu contraseña?
+              <KeyRound className="w-3.5 h-3.5" /> {t('auth.forgotPwd')}
             </button>
           )}
 
@@ -1082,7 +1080,7 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
               onClick={onGuestDemo}
               className="w-full py-2 text-[11px] text-slate-500 hover:text-cyan-400 transition-colors"
             >
-              Explorar Visor 3D / Escáner sin cuenta
+              {t('auth.guestViewer')}
             </button>
           )}
         </form>
@@ -1095,7 +1093,7 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
             <div className="px-5 py-4 bg-[#0f172a] border-b border-slate-800 flex items-center justify-between">
               <div>
                 <h2 className="text-sm font-semibold text-cyan-400">
-                  Política de Privacidad y Términos de Uso
+                  {t('auth.legalTitle')}
                 </h2>
                 <p className="text-[10px] text-slate-400">{VERSION_POLITICA}</p>
               </div>
@@ -1118,7 +1116,7 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
                 onClick={() => setShowPolicyModal(false)}
                 className="px-4 py-2 rounded-lg text-xs text-slate-300 bg-slate-800 hover:bg-slate-700"
               >
-                Cerrar
+                {t('common.close')}
               </button>
               <button
                 type="button"
@@ -1128,7 +1126,7 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
                 }}
                 className="px-4 py-2 rounded-lg text-xs font-semibold text-[#04140e] bg-emerald-500 hover:bg-emerald-400"
               >
-                ✔ He leído y Acepto
+                ✔ {t('auth.acceptRead')}
               </button>
             </div>
           </div>

@@ -682,7 +682,7 @@ export default function App() {
     return (
       <div className="min-h-screen w-full bg-[#090c12] text-slate-100 flex flex-col items-center justify-center p-4">
         <div className="w-8 h-8 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-xs font-medium text-slate-300">Verificando sesión segura (15 min)…</p>
+        <p className="text-xs font-medium text-slate-300">{t('win.sessionVerifying15')}</p>
         <AppUpdateModal />
       </div>
     );
@@ -724,10 +724,10 @@ export default function App() {
               <button
                 onClick={goBackTab}
                 className="w-full flex flex-col items-center gap-0.5 py-2 px-1 rounded-xl bg-[#161f32] hover:bg-[#1e2a42] text-cyan-300 border border-cyan-500/25 mb-1"
-                title="Retroceder"
+                title={t('win.backPrev')}
               >
                 <ArrowLeft className="w-4 h-4" />
-                <span className="text-[9px] font-semibold">Atrás</span>
+                <span className="text-[9px] font-semibold">{t('nav.back')}</span>
               </button>
             )}
             <TabletNavBtn icon={Smartphone} label={t('nav.scanner')} active={activeTab === 'scanner'} onClick={() => navigateToTab('scanner')} />
@@ -872,7 +872,7 @@ export default function App() {
               <div className="absolute inset-0 flex items-center justify-center">
                 <div className="flex flex-col items-center gap-3">
                   <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-                  <span className="text-[10px] uppercase tracking-[0.2em] text-zinc-500 font-medium">Cargando telemetría del equipo</span>
+                  <span className="text-[10px] uppercase tracking-[0.2em] text-zinc-500 font-medium">{t('win.loadingTelemetry')}</span>
                 </div>
               </div>
             ) : (
@@ -883,7 +883,7 @@ export default function App() {
                       <div className="flex flex-col items-center gap-3">
                         <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
                         <span className="text-[10px] uppercase tracking-[0.2em] text-slate-400 font-medium">
-                          Inicializando motor 3D WebGL
+                          {t('win.initWebgl')}
                         </span>
                       </div>
                     </div>
@@ -908,9 +908,9 @@ export default function App() {
                   <button
                     onClick={goBackTab}
                     className="flex items-center gap-1 text-[11px] font-semibold text-cyan-300 hover:text-white bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/25 px-2.5 py-1 rounded-lg mr-1"
-                    title="Volver a la pantalla anterior"
+                    title={t('win.backPrev')}
                   >
-                    <ArrowLeft className="w-3.5 h-3.5" /> Atrás
+                    <ArrowLeft className="w-3.5 h-3.5" /> {t('nav.back')}
                   </button>
                 )}
                 <div className="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
@@ -937,11 +937,11 @@ export default function App() {
               </div>
 
               <div className="pointer-events-auto instrument-panel flex items-center gap-1.5 rounded-2xl px-2 py-1.5">
-                <ToolbarBtn icon={RotateCcw} label="Restablecer" onClick={resetView} />
+                <ToolbarBtn icon={RotateCcw} label={t('win.reset')} onClick={resetView} />
                 <div className="w-px h-5 bg-white/[0.08]" />
-                <ToolbarBtn icon={explodedView ? Minimize2 : Maximize2} label={explodedView ? 'Colapsar' : 'Explosión'} active={explodedView} onClick={() => { setExplodedView((v) => !v); if (!explodedView && showCase) setShowCase(false); }} />
-                <ToolbarBtn icon={Flame} label={thermalMode ? 'Térmico ON' : 'Térmico'} active={thermalMode} onClick={() => setThermalMode((v) => !v)} />
-                <ToolbarBtn icon={showCase ? EyeOff : Eye} label={showCase ? 'Sin Chasis' : 'Chasis'} onClick={() => setShowCase((v) => !v)} />
+                <ToolbarBtn icon={explodedView ? Minimize2 : Maximize2} label={explodedView ? t('win.collapse') : t('win.explode')} active={explodedView} onClick={() => { setExplodedView((v) => !v); if (!explodedView && showCase) setShowCase(false); }} />
+                <ToolbarBtn icon={Flame} label={thermalMode ? t('win.thermalOn') : t('win.thermal')} active={thermalMode} onClick={() => setThermalMode((v) => !v)} />
+                <ToolbarBtn icon={showCase ? EyeOff : Eye} label={showCase ? t('win.noChassis') : t('win.chassis')} onClick={() => setShowCase((v) => !v)} />
                 <div className="hidden sm:block w-px h-5 bg-white/[0.08]" />
                 {isLive && telemetry && (
                   <ToolbarBtn
@@ -967,16 +967,16 @@ export default function App() {
             {thermalMode && (
               <div className="no-print absolute bottom-4 left-4 z-10 pointer-events-auto instrument-panel rounded-xl px-3 py-2 flex items-center gap-3 text-[11px]">
                 <span className="font-semibold text-amber-300 flex items-center gap-1">
-                  <Flame className="w-3.5 h-3.5" /> Mapa Térmico 3D
+                  <Flame className="w-3.5 h-3.5" /> {t('win.thermalMap3d')}
                 </span>
                 <span className="flex items-center gap-1 text-emerald-300">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" /> Óptimo
+                  <span className="w-2 h-2 rounded-full bg-emerald-400" /> {t('win.optimal')}
                 </span>
                 <span className="flex items-center gap-1 text-amber-300">
-                  <span className="w-2 h-2 rounded-full bg-amber-400" /> Alerta
+                  <span className="w-2 h-2 rounded-full bg-amber-400" /> {t('win.alert')}
                 </span>
                 <span className="flex items-center gap-1 text-rose-300">
-                  <span className="w-2 h-2 rounded-full bg-rose-500" /> Crítico
+                  <span className="w-2 h-2 rounded-full bg-rose-500" /> {t('win.critical')}
                 </span>
               </div>
             )}

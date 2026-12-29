@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Gauge, Globe, RotateCcw, Square } from 'lucide-react';
 import { runInternetSpeedTest } from '../utils/speedtest';
+import { useI18n } from '../i18n/context';
 
 const OOKLA_TICKS = [0, 5, 10, 25, 50, 100, 250, 500, 1000];
 const START_ANGLE = 210; // grados (inferior izquierdo)
@@ -42,6 +43,7 @@ function describeArc(cx, cy, r, startDeg, endDeg) {
 }
 
 export default function OoklaSpeedtestCard() {
+  const { t } = useI18n();
   const [running, setRunning] = useState(false);
   const [phase, setPhase] = useState('idle'); // idle | ping | download | upload | done
   const [phaseLabel, setPhaseLabel] = useState('');
@@ -76,7 +78,7 @@ export default function OoklaSpeedtestCard() {
     setError('');
     setResult(null);
     setPhase('ping');
-    setPhaseLabel('Conectando con el servidor más cercano…');
+    setPhaseLabel(t('tel.netConn'));
     setLiveMbps(0);
     setLivePing(null);
     setLiveJitter(null);
@@ -130,7 +132,7 @@ export default function OoklaSpeedtestCard() {
       setRunning(false);
       setPhaseLabel('');
     }
-  }, [running]);
+  }, [running, t]);
 
   const cx = 150;
   const cy = 132;
@@ -195,7 +197,7 @@ export default function OoklaSpeedtestCard() {
         </div>
         <div className="bg-[#131e33] border border-cyan-500/20 rounded-xl px-2.5 py-2 text-center">
           <div className="flex items-center justify-center gap-1 text-[9px] font-bold uppercase text-cyan-400 tracking-wider">
-            <ArrowDown className="w-2.5 h-2.5" /> Bajada
+            <ArrowDown className="w-2.5 h-2.5" /> {t('tel.netDl')}
           </div>
           <div className="text-sm font-bold font-mono text-white mt-0.5">
             {liveDown != null ? (liveDown >= 100 ? liveDown.toFixed(1) : liveDown.toFixed(2)) : '—'}
@@ -204,7 +206,7 @@ export default function OoklaSpeedtestCard() {
         </div>
         <div className="bg-[#131e33] border border-purple-500/20 rounded-xl px-2.5 py-2 text-center">
           <div className="flex items-center justify-center gap-1 text-[9px] font-bold uppercase text-purple-400 tracking-wider">
-            <ArrowUp className="w-2.5 h-2.5" /> Subida
+            <ArrowUp className="w-2.5 h-2.5" /> {t('tel.netUl')}
           </div>
           <div className="text-sm font-bold font-mono text-white mt-0.5">
             {liveUp != null ? (liveUp >= 100 ? liveUp.toFixed(1) : liveUp.toFixed(2)) : '—'}
@@ -307,12 +309,12 @@ export default function OoklaSpeedtestCard() {
                 className="text-[9px] font-bold uppercase tracking-widest"
               >
                 {phase === 'ping'
-                  ? 'MIDIENDO PING'
+                  ? t('tel.netPingPh')
                   : phase === 'download'
-                  ? '↓ BAJADA'
+                  ? t('tel.netDlPh')
                   : phase === 'upload'
-                  ? '↑ SUBIDA'
-                  : '✔ COMPLETADO'}
+                  ? t('tel.netUlPh')
+                  : t('tel.netDone')}
               </text>
             </g>
           )}
@@ -326,7 +328,7 @@ export default function OoklaSpeedtestCard() {
             className="absolute top-[52%] -translate-y-1/2 w-24 h-24 rounded-full bg-[#0b1220] border-2 border-cyan-400/80 text-white font-extrabold text-xl tracking-widest shadow-[0_0_28px_rgba(34,211,238,0.35)] hover:shadow-[0_0_38px_rgba(34,211,238,0.6)] hover:scale-105 active:scale-95 transition flex flex-col items-center justify-center"
           >
             <span>GO</span>
-            <span className="text-[9px] font-semibold text-cyan-300 tracking-normal mt-0.5">INICIAR</span>
+            <span className="text-[9px] font-semibold text-cyan-300 tracking-normal mt-0.5">{t('tel.netStart')}</span>
           </button>
         )}
 
@@ -354,7 +356,7 @@ export default function OoklaSpeedtestCard() {
               onClick={handleToggle}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/35 hover:bg-rose-500/25 transition"
             >
-              <Square className="w-3 h-3" /> Detener · {phaseLabel || 'Midiendo…'}
+              <Square className="w-3 h-3" /> {t('stress.cancel')} · {phaseLabel || t('common.loading')}
             </button>
           )}
           {!running && phase === 'done' && (
@@ -363,7 +365,7 @@ export default function OoklaSpeedtestCard() {
               onClick={handleToggle}
               className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold bg-cyan-500/15 text-cyan-200 border border-cyan-500/35 hover:bg-cyan-500/25 transition"
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Repetir Speedtest
+              <RotateCcw className="w-3.5 h-3.5" /> {t('tel.netStart')}
             </button>
           )}
         </div>
@@ -387,7 +389,7 @@ export default function OoklaSpeedtestCard() {
             {result.qualityLabel}
           </span>
           <span className="text-slate-400 font-mono">
-            Pérdida: {result.lossPct}% · 8x DL / 4x UL
+            {t('tel.netLoss', { p: result.lossPct })}
           </span>
         </div>
       )}

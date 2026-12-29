@@ -7,9 +7,11 @@ import { Capacitor } from '@capacitor/core';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, Environment, Lightformer, Bounds, ContactShadows, useBounds, Center, Html, useProgress, Grid } from '@react-three/drei';
 import HardwareAssembler from './HardwareAssembler';
+import { useI18n } from '../i18n/context';
 
 function Loader() {
   const { progress } = useProgress();
+  const { t } = useI18n();
   return (
     <Html center>
       <div className="flex flex-col items-center bg-zinc-950/90 px-8 py-6 rounded-2xl border border-white/10 backdrop-blur-xl shadow-2xl min-w-[240px]">
@@ -25,7 +27,7 @@ function Loader() {
           </svg>
           <span className="absolute inset-0 flex items-center justify-center text-sm font-mono text-white/70">{progress.toFixed(0)}%</span>
         </div>
-        <span className="text-emerald-400/80 font-medium uppercase tracking-[0.2em] text-[10px]">Cargando modelo 3D</span>
+        <span className="text-emerald-400/80 font-medium uppercase tracking-[0.2em] text-[10px]">{t('win.loadingModel3d')}</span>
       </div>
     </Html>
   );

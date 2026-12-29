@@ -7,6 +7,7 @@
 import { useMemo, useState } from 'react';
 import { recordMobileEvent } from '../utils/cloudHistory';
 import { DIAGNOSTIC_TREE } from '../data/mobileDiagnosticTree';
+import { useI18n } from '../i18n/context';
 import {
   Stethoscope, ChevronRight, ArrowLeft, Search,
   Box, CloudUpload, RotateCcw, Sparkles, ListChecks,
@@ -23,6 +24,7 @@ function normalizeText(s) {
 const SEV_RANK = { Crítica: 4, Alta: 3, Media: 2, Baja: 1 };
 
 export default function MobileDiagnosticView({ deviceInfo, user, onOpenPhone3D }) {
+  const { t } = useI18n();
   const [mode, setMode] = useState('tree'); // 'tree' | 'multi' | 'search'
   const [selectedBranchId, setSelectedBranchId] = useState(null);
   const [wizardStepIdx, setWizardStepIdx] = useState(0);
@@ -310,7 +312,7 @@ export default function MobileDiagnosticView({ deviceInfo, user, onOpenPhone3D }
                   Motor Experto Móvil Pro · 8 Ramas · {allCases.length} Casos
                 </p>
                 <h2 className="text-base font-semibold text-white leading-tight">
-                  Árbol de Diagnóstico Interactivo
+                  {t('mb.dgT')}
                 </h2>
               </div>
             </div>
@@ -320,7 +322,7 @@ export default function MobileDiagnosticView({ deviceInfo, user, onOpenPhone3D }
                 onClick={resetAll}
                 className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-[#101521] border border-slate-700 text-slate-300 hover:text-white shrink-0"
               >
-                <RotateCcw className="w-3.5 h-3.5" /> Inicio
+                <RotateCcw className="w-3.5 h-3.5" /> {t('win.reset')}
               </button>
             )}
           </div>
@@ -329,9 +331,9 @@ export default function MobileDiagnosticView({ deviceInfo, user, onOpenPhone3D }
           {!activeReport && (
             <div className="grid grid-cols-3 gap-1.5 bg-[#101521] p-1 rounded-xl border border-slate-800/90 lg:min-w-[380px]">
               {[
-                { id: 'tree', label: 'Árbol Guiado', icon: GitBranch },
-                { id: 'multi', label: `Multisíntoma${multiSelectedCodes.length ? ` (${multiSelectedCodes.length})` : ''}`, icon: Layers },
-                { id: 'search', label: 'Buscador', icon: Search },
+                { id: 'tree', label: t('mb.dgTree'), icon: GitBranch },
+                { id: 'multi', label: `${t('mb.dgMulti')}${multiSelectedCodes.length ? ` (${multiSelectedCodes.length})` : ''}`, icon: Layers },
+                { id: 'search', label: t('mb.dgSearch'), icon: Search },
               ].map((m) => {
                 const MIcon = m.icon;
                 const active = mode === m.id;
@@ -363,7 +365,7 @@ export default function MobileDiagnosticView({ deviceInfo, user, onOpenPhone3D }
           <div className="bg-amber-500/[0.07] border border-amber-500/30 rounded-2xl p-4 space-y-2.5">
             <div className="flex items-center gap-2 text-xs font-semibold text-amber-300">
               <Sparkles className="w-4 h-4 shrink-0" />
-              Auto-Triaje en Vivo: {liveAlerts.length} alerta{liveAlerts.length === 1 ? '' : 's'} detectada{liveAlerts.length === 1 ? '' : 's'} en tus sensores
+              {t('mb.dgAuto', { n: liveAlerts.length })}
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
               {liveAlerts.map((al, i) => (
@@ -382,7 +384,7 @@ export default function MobileDiagnosticView({ deviceInfo, user, onOpenPhone3D }
                     onClick={() => caseByCode[al.code] && openCase(caseByCode[al.code])}
                     className="shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/30"
                   >
-                    Diagnosticar
+                    {t('telemetry.diagnoseBtn')}
                   </button>
                 </div>
               ))}
@@ -409,7 +411,7 @@ export default function MobileDiagnosticView({ deviceInfo, user, onOpenPhone3D }
               <div>
                 <h3 className="text-sm font-semibold text-white leading-snug">{activeReport.symptom}</h3>
                 <p className="text-xs text-slate-300 mt-1.5 leading-relaxed bg-[#101521] border border-slate-800 rounded-xl p-3">
-                  <strong className="text-cyan-300">Causa raíz probable: </strong>
+                  <strong className="text-cyan-300">{t('mb.dgRoot')} </strong>
                   {activeReport.diagnosis}
                 </p>
               </div>
@@ -435,10 +437,10 @@ export default function MobileDiagnosticView({ deviceInfo, user, onOpenPhone3D }
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
                   <h4 className="text-xs font-semibold text-emerald-300 flex items-center gap-1.5">
-                    <ListChecks className="w-4 h-4" /> Plan de Acción Interactivo (marca cada paso)
+                    <ListChecks className="w-4 h-4" /> {t('mb.dgPlan')}
                   </h4>
                   <span className="text-[11px] font-mono text-slate-400">
-                    {completedStepsCount}/{activeReport.steps.length} hechos
+                    {completedStepsCount}/{activeReport.steps.length}
                   </span>
                 </div>
                 <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
@@ -515,10 +517,10 @@ export default function MobileDiagnosticView({ deviceInfo, user, onOpenPhone3D }
                 >
                   <CloudUpload className="w-4 h-4" />
                   {savingTicket
-                    ? 'Guardando Ticket…'
+                    ? t('mb.scSaving')
                     : savedTicketId
-                    ? `✔ Guardado (${savedTicketId})`
-                    : 'Guardar Ticket en la Nube'}
+                    ? `✔ ${t('mb.scSaved')} (${savedTicketId})`
+                    : t('mb.dgSave')}
                 </button>
                 {onOpenPhone3D && (
                   <button
@@ -535,7 +537,7 @@ export default function MobileDiagnosticView({ deviceInfo, user, onOpenPhone3D }
                     }
                     className="py-2.5 px-4 rounded-xl bg-[#172033] hover:bg-[#202e48] border border-cyan-500/35 text-cyan-200 font-semibold text-xs flex items-center justify-center gap-2"
                   >
-                    <Box className="w-4 h-4" /> Ver Pieza Afectada en 3D
+                    <Box className="w-4 h-4" /> {t('mb.dgView3d')}
                   </button>
                 )}
               </div>
@@ -550,7 +552,7 @@ export default function MobileDiagnosticView({ deviceInfo, user, onOpenPhone3D }
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Describe el problema: ej. agua, pantalla negra, se calienta, wifi, huella, clon…"
+                placeholder={t('mb.dgPh')}
                 className="w-full bg-[#101521] border border-slate-700 focus:border-emerald-400 rounded-xl pl-10 pr-3 py-3 text-sm text-white outline-none"
               />
             </div>
@@ -586,10 +588,7 @@ export default function MobileDiagnosticView({ deviceInfo, user, onOpenPhone3D }
           <div className="view-enter space-y-3">
             <div className="instrument-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-semibold text-white">Selecciona todos los síntomas que presenta tu equipo</h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  El motor cruzará los síntomas para crear un plan priorizado por gravedad.
-                </p>
+                <h3 className="text-sm font-semibold text-white">{t('mb.dgMulT')}</h3>
               </div>
               <button
                 type="button"
@@ -597,7 +596,7 @@ export default function MobileDiagnosticView({ deviceInfo, user, onOpenPhone3D }
                 onClick={runMultiAnalysis}
                 className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#03160f] font-semibold text-xs disabled:opacity-40"
               >
-                Analizar {multiSelectedCodes.length || ''} Síntoma{multiSelectedCodes.length === 1 ? '' : 's'} →
+                {t('mb.dgAnz', { n: multiSelectedCodes.length })} →
               </button>
             </div>
 
@@ -652,7 +651,7 @@ export default function MobileDiagnosticView({ deviceInfo, user, onOpenPhone3D }
                   onClick={handleWizardBack}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-cyan-300 hover:text-white"
                 >
-                  <ArrowLeft className="w-3.5 h-3.5" /> {wizardHistory.length > 0 ? 'Pregunta anterior' : 'Volver a ramas'}
+                  <ArrowLeft className="w-3.5 h-3.5" /> {wizardHistory.length > 0 ? t('mb.dgPrevQ') : t('mb.dgBackBr')}
                 </button>
                 <span className="text-[11px] font-mono text-slate-400">
                   Paso {wizardStepIdx + 1} de {activeBranch.wizard.length}
@@ -692,14 +691,14 @@ export default function MobileDiagnosticView({ deviceInfo, user, onOpenPhone3D }
                       onClick={() => handleWizardAnswer(true)}
                       className="py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#03160f] font-bold text-sm"
                     >
-                      ✔ Sí, ocurre esto
+                      ✔ {t('mb.dgYes')}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleWizardAnswer(false)}
                       className="py-3.5 rounded-xl bg-[#172033] hover:bg-[#202e48] border border-slate-700 text-slate-100 font-semibold text-sm"
                     >
-                      ✖ No, continuar
+                      ✖ {t('win.no')}
                     </button>
                   </div>
                 </div>

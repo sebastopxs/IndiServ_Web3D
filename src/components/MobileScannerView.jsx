@@ -10,6 +10,7 @@ import { supabase } from '../supabaseClient';
 import { runLocalDeviceAudit } from '../utils/deviceAuditFallback';
 import { recordMobileEvent } from '../utils/cloudHistory';
 import OoklaSpeedtestCard from './OoklaSpeedtestCard';
+import { useI18n } from '../i18n/context';
 import {
   resolveCommercialDeviceName,
   resolveCommercialSocName,
@@ -85,6 +86,7 @@ function UsageBar({ pct, color = 'from-cyan-500 to-emerald-400' }) {
 }
 
 export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D, onOpenDiagnostic, onOpenMaintenance }) {
+  const { t } = useI18n();
   const [info, setInfo] = useState(null);
   const [scanning, setScanning] = useState(true);
 
@@ -506,11 +508,11 @@ export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[10px] uppercase tracking-widest text-cyan-400 font-semibold">
-                {info?.isNative ? 'Telemetría Nativa Android' : 'Escáner de Dispositivo'}
+                {info?.isNative ? t('mb.scNat') : t('mb.scWeb')}
               </span>
               {info && (
                 <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30">
-                  {info.isTablet ? 'Tablet' : 'Teléfono'}
+                  {info.isTablet ? t('mb.scTab') : t('mb.scPh')}
                 </span>
               )}
               {info?.cpuArch && (
@@ -520,11 +522,11 @@ export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D
               )}
             </div>
             <h2 className="text-base lg:text-lg font-bold text-white truncate mt-0.5">
-              {info ? info.commercialName || info.displayName : 'Analizando hardware…'}
+              {info ? info.commercialName || info.displayName : t('common.loading')}
             </h2>
             {info && (
               <p className="text-[11px] text-slate-400 mt-0.5 truncate">
-                Modelo: <span className="font-mono text-slate-300">{info.modelCode || info.model}</span>
+                {t('mb.scMod')}: <span className="font-mono text-slate-300">{info.modelCode || info.model}</span>
                 {' · '}
                 {info.os}
                 {info.board ? ` · Board: ${info.board}` : ''}
@@ -540,19 +542,19 @@ export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D
                   onClick={() => onOpenPhone3D?.({ deviceInfo: info })}
                   className="py-2 px-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-all shadow-lg shadow-emerald-950/40"
                 >
-                  <Box className="w-3.5 h-3.5" /> {info.isTablet ? 'Tablet 3D' : 'Teléfono 3D'}
+                  <Box className="w-3.5 h-3.5" /> {info.isTablet ? t('mb.scTab3d') : t('mb.scPh3d')}
                 </button>
                 <button
                   onClick={() => onOpenDiagnostic?.()}
                   className="py-2 px-3 rounded-xl bg-[#0b0f19] hover:bg-slate-800 border border-emerald-500/35 text-emerald-300 text-xs font-semibold flex items-center gap-1.5 transition-colors"
                 >
-                  <Stethoscope className="w-3.5 h-3.5" /> Diagnóstico
+                  <Stethoscope className="w-3.5 h-3.5" /> {t('nav.diagShort')}
                 </button>
                 <button
                   onClick={() => onOpenMaintenance?.()}
                   className="py-2 px-3 rounded-xl bg-[#0b0f19] hover:bg-slate-800 border border-cyan-500/35 text-cyan-300 text-xs font-semibold flex items-center gap-1.5 transition-colors"
                 >
-                  <Snowflake className="w-3.5 h-3.5" /> Enfriamiento
+                  <Snowflake className="w-3.5 h-3.5" /> {t('nav.careShort')}
                 </button>
               </div>
             )}
@@ -561,17 +563,17 @@ export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D
                 onClick={handleSaveScanTicket}
                 disabled={savingScan || Boolean(savedScanId)}
                 className="py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-60"
-                title="Guardar escaneo de hardware en tu historial de tickets"
+                title={t('mb.scSave')}
               >
                 <CloudUpload className="w-3.5 h-3.5" />
-                {savingScan ? 'Guardando…' : savedScanId ? `✔ ${savedScanId.slice(-6)}` : 'Guardar Ticket'}
+                {savingScan ? t('mb.scSaving') : savedScanId ? `✔ ${savedScanId.slice(-6)}` : t('mb.scSave')}
               </button>
             )}
             <button
               onClick={scanDevice}
               disabled={scanning}
               className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-400 transition-colors shrink-0"
-              title="Reescanear"
+              title={t('common.refresh')}
             >
               <RefreshCw className={`w-4 h-4 ${scanning ? 'animate-spin' : ''}`} />
             </button>
@@ -586,17 +588,17 @@ export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D
               <div className="bg-[#131c2e] border border-slate-800 rounded-xl p-4 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-cyan-400 text-[10px] font-semibold uppercase">
-                    <Cpu className="w-3.5 h-3.5" /> Procesador (SoC) · Telemetría de Silicio
+                    <Cpu className="w-3.5 h-3.5" /> {t('mb.scSoc')}
                   </div>
                   <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded">
-                    {info.cpuCores} Núcleos{info.cpuMaxFreqMhz ? ` @ ${(info.cpuMaxFreqMhz / 1000).toFixed(2)} GHz` : ''}
+                    {t('mb.scCores', { n: info.cpuCores })}{info.cpuMaxFreqMhz ? ` @ ${(info.cpuMaxFreqMhz / 1000).toFixed(2)} GHz` : ''}
                   </span>
                 </div>
 
                 <div>
                   <p className="text-base font-bold text-white leading-snug">{info.commercialSoc || info.cpuName}</p>
                   <p className="text-[11px] text-slate-400 font-mono mt-0.5">
-                    Código fábrica: <strong className="text-slate-200">{info.socFactoryCode || info.socCodename || 'N/D'}</strong>
+                    {t('mb.scFact')}: <strong className="text-slate-200">{info.socFactoryCode || info.socCodename || 'N/D'}</strong>
                     {info.hardwarePlatform && info.hardwarePlatform !== info.socFactoryCode ? ` (${info.hardwarePlatform})` : ''}
                     {info.cpuGovernor ? ` · Governor: ${info.cpuGovernor}` : ''}
                   </p>
@@ -605,7 +607,7 @@ export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D
                 {Array.isArray(info.cpuClusters) && info.cpuClusters.length > 0 && (
                   <div className="bg-[#0b0f19] border border-slate-800/90 rounded-xl p-2.5 space-y-1.5">
                     <span className="text-[9px] uppercase tracking-wider text-slate-500 font-semibold block">
-                      Topología de Núcleos (Clústeres Reales)
+                      {t('mb.scTopo')}
                     </span>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                       {info.cpuClusters.map((cl, idx) => (
@@ -633,21 +635,21 @@ export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] font-mono">
                   <div className="bg-[#0b0f19] border border-slate-800/80 rounded-lg px-2.5 py-1.5">
-                    <span className="text-[9px] text-slate-500 block uppercase">Reloj Actual</span>
+                    <span className="text-[9px] text-slate-500 block uppercase">{t('tel.clockNow')}</span>
                     <span className="text-slate-200 font-semibold">
                       {info.cpuCurFreqMhz ? `${info.cpuCurFreqMhz} MHz` : info.cpuMaxFreqMhz ? `≤ ${info.cpuMaxFreqMhz} MHz` : 'N/D'}
                     </span>
                   </div>
                   <div className="bg-[#0b0f19] border border-slate-800/80 rounded-lg px-2.5 py-1.5">
-                    <span className="text-[9px] text-slate-500 block uppercase">Cachés L1/L2/L3</span>
+                    <span className="text-[9px] text-slate-500 block uppercase">{t('tel.caches')}</span>
                     <span className="text-slate-200 font-semibold truncate block">
                       {info.cpuCaches && Object.keys(info.cpuCaches).length > 0
                         ? [info.cpuCaches.l1d && `L1 ${info.cpuCaches.l1d}`, info.cpuCaches.l2 && `L2 ${info.cpuCaches.l2}`, info.cpuCaches.l3 && `L3 ${info.cpuCaches.l3}`].filter(Boolean).join(' · ')
-                        : 'SoC Integrada'}
+                        : 'SoC'}
                     </span>
                   </div>
                   <div className="bg-[#0b0f19] border border-slate-800/80 rounded-lg px-2.5 py-1.5">
-                    <span className="text-[9px] text-slate-500 block uppercase">Estado Térmico</span>
+                    <span className="text-[9px] text-slate-500 block uppercase">{t('mb.scTherm')}</span>
                     <span className={`font-semibold ${(info.thermalCode ?? 0) >= 2 ? 'text-rose-300' : 'text-emerald-300'}`}>
                       {info.thermalStatus || 'Nominal'}
                     </span>
@@ -678,14 +680,14 @@ export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D
                 <div className="bg-[#131c2e] border border-slate-800 rounded-xl p-3.5">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 text-emerald-400 text-[10px] font-semibold uppercase">
-                      <MemoryStick className="w-3.5 h-3.5" /> Memoria RAM
+                      <MemoryStick className="w-3.5 h-3.5" /> {t('receipt.ram')}
                     </div>
                     {info.ramUsedPct != null && (
-                      <span className="text-[10px] font-mono text-slate-300">{info.ramUsedPct}% uso</span>
+                      <span className="text-[10px] font-mono text-slate-300">{info.ramUsedPct}%</span>
                     )}
                   </div>
                   <p className="text-lg font-bold text-white mt-1">
-                    {info.ramTotalGb != null ? `${info.ramTotalGb} GB Total` : 'N/D'}
+                    {info.ramTotalGb != null ? `${info.ramTotalGb} GB` : 'N/D'}
                   </p>
                   <p className="text-[11px] text-slate-400">
                     {info.ramAvailGb != null
@@ -698,10 +700,10 @@ export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D
                 <div className="bg-[#131c2e] border border-slate-800 rounded-xl p-3.5">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 text-amber-400 text-[10px] font-semibold uppercase">
-                      <HardDrive className="w-3.5 h-3.5" /> Almacenamiento Interno
+                      <HardDrive className="w-3.5 h-3.5" /> {t('receipt.storage')}
                     </div>
                     {info.storageUsedPct != null && (
-                      <span className="text-[10px] font-mono text-slate-300">{info.storageUsedPct}% uso</span>
+                      <span className="text-[10px] font-mono text-slate-300">{info.storageUsedPct}%</span>
                     )}
                   </div>
                   <p className="text-lg font-bold text-white mt-1">
@@ -722,7 +724,7 @@ export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D
                     <Wifi className="w-3.5 h-3.5" /> Red &amp; Seguridad SO
                   </div>
                   <p className="text-sm font-bold text-white mt-1">
-                    {info.connected ? `En Línea (${info.netType})` : 'Sin Conexión'}
+                    {info.connected ? `${t('common.online')} (${info.netType})` : t('common.offline')}
                   </p>
                   <p className="text-[11px] text-slate-400 truncate">
                     Parche: {info.securityPatch} · {info.screenRes}
@@ -756,7 +758,7 @@ export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D
                 <div className="bg-[#131c2e] border border-slate-800 rounded-xl p-4 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-yellow-400 text-[10px] font-semibold uppercase">
-                      <BatteryCharging className="w-3.5 h-3.5" /> Estado y Salud de Batería
+                      <BatteryCharging className="w-3.5 h-3.5" /> {t('mb.scBat')}
                     </div>
                     <span
                       className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
@@ -810,24 +812,24 @@ export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-2 pt-1 text-[11px] font-mono">
                     <div className="bg-[#0b0f19] border border-slate-800/80 rounded-lg px-2.5 py-1.5">
-                      <span className="text-[9px] text-slate-500 block uppercase">Voltaje</span>
+                      <span className="text-[9px] text-slate-500 block uppercase">{t('mb.scVolt')}</span>
                       <span className="text-slate-200 font-semibold">
                         {info.batteryVoltageMv ? `${(info.batteryVoltageMv / 1000).toFixed(2)} V` : 'N/D'}
                       </span>
                     </div>
                     <div className="bg-[#0b0f19] border border-slate-800/80 rounded-lg px-2.5 py-1.5">
-                      <span className="text-[9px] text-slate-500 block uppercase">Tecnología</span>
+                      <span className="text-[9px] text-slate-500 block uppercase">{t('mb.scTech')}</span>
                       <span className="text-slate-200 font-semibold">{info.batteryTechnology || 'Li-ion'}</span>
                     </div>
                     <div className="bg-[#0b0f19] border border-slate-800/80 rounded-lg px-2.5 py-1.5">
-                      <span className="text-[9px] text-slate-500 block uppercase">Corriente</span>
+                      <span className="text-[9px] text-slate-500 block uppercase">mA</span>
                       <span className="text-slate-200 font-semibold inline-flex items-center gap-0.5">
                         <Zap className="w-3 h-3 text-amber-400" />
                         {info.batteryCurrentMa != null ? `${Math.abs(info.batteryCurrentMa)} mA` : 'N/D'}
                       </span>
                     </div>
                     <div className="bg-[#0b0f19] border border-slate-800/80 rounded-lg px-2.5 py-1.5">
-                      <span className="text-[9px] text-slate-500 block uppercase">Carga Actual</span>
+                      <span className="text-[9px] text-slate-500 block uppercase">{t('mb.scChg')}</span>
                       <span className="text-slate-200 font-semibold">
                         {info.batteryChargeCounterMah != null ? `${info.batteryChargeCounterMah} mAh` : 'N/D'}
                       </span>
@@ -841,19 +843,19 @@ export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D
                     onClick={() => onOpenPhone3D?.({ deviceInfo: info })}
                     className="py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-lg shadow-emerald-950/40"
                   >
-                    <Box className="w-4 h-4" /> {info.isTablet ? 'Tablet 3D' : 'Teléfono 3D'}
+                    <Box className="w-4 h-4" /> {info.isTablet ? t('mb.scTab3d') : t('mb.scPh3d')}
                   </button>
                   <button
                     onClick={() => onOpenDiagnostic?.()}
                     className="py-2.5 px-3 rounded-xl bg-[#131c2e] hover:bg-slate-800 border border-emerald-500/35 text-emerald-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
                   >
-                    <Stethoscope className="w-4 h-4" /> Diagnóstico
+                    <Stethoscope className="w-4 h-4" /> {t('nav.diagShort')}
                   </button>
                   <button
                     onClick={() => onOpenMaintenance?.()}
                     className="py-2.5 px-3 rounded-xl bg-[#131c2e] hover:bg-slate-800 border border-cyan-500/35 text-cyan-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
                   >
-                    <Snowflake className="w-4 h-4" /> Enfriamiento
+                    <Snowflake className="w-4 h-4" /> {t('nav.careShort')}
                   </button>
                 </div>
               </>
@@ -865,9 +867,9 @@ export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-cyan-400" />
                 <div>
-                  <h3 className="text-sm font-semibold text-white">Auditoría de Autenticidad con IA</h3>
+                  <h3 className="text-sm font-semibold text-white">{t('mb.scAiT')}</h3>
                   <p className="text-[11px] text-slate-400">
-                    Identifica el nombre comercial exacto y valida coherencia de piezas e integridad.
+                    {t('mb.scAiSub')}
                   </p>
                 </div>
               </div>
@@ -879,7 +881,7 @@ export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D
               className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-emerald-600 hover:from-cyan-500 hover:to-emerald-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-50"
             >
               <Sparkles className={`w-3.5 h-3.5 ${aiLoading ? 'animate-spin' : ''}`} />
-              {aiLoading ? 'Auditando modelo y hardware con IA…' : '✨ Verificar Modelo y Piezas con IA'}
+              {aiLoading ? t('mb.scAiRun') : `✨ ${t('mb.scAiBtn')}`}
             </button>
 
             {aiAudit && (
@@ -966,7 +968,7 @@ export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D
                     className="w-full py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-60"
                   >
                     <CloudUpload className="w-3.5 h-3.5" />
-                    {savingAi ? 'Guardando Auditoría…' : savedAiId ? `✔ Guardado en Nube (${savedAiId})` : 'Guardar Auditoría como Ticket'}
+                    {savingAi ? t('mb.scSaving') : savedAiId ? `✔ ${t('mb.scSaved')} (${savedAiId})` : t('mb.scSave')}
                   </button>
                 )}
               </div>
@@ -978,7 +980,7 @@ export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Activity className="w-4 h-4 text-violet-400" />
-              <h3 className="text-sm font-semibold text-white">Micro-Stress Test CPU Móvil</h3>
+              <h3 className="text-sm font-semibold text-white">{t('mb.scStT')}</h3>
             </div>
             <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/30">
               {stressStatus}
@@ -1014,7 +1016,7 @@ export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D
                   onClick={startStress}
                   className="flex-1 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
                 >
-                  <Play className="w-3.5 h-3.5" /> Iniciar Stress Test (8 s)
+                  <Play className="w-3.5 h-3.5" /> {t('mb.scStStart')}
                 </button>
                 {lastStressSummary && user?.dni && (
                   <button
@@ -1024,7 +1026,7 @@ export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D
                     className="px-3.5 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-60"
                   >
                     <CloudUpload className="w-3.5 h-3.5" />
-                    {savingStress ? '…' : savedStressId ? '✔ Guardado' : 'Guardar Ticket'}
+                    {savingStress ? '…' : savedStressId ? `✔ ${t('mb.scSaved')}` : t('mb.scSave')}
                   </button>
                 )}
               </>
@@ -1032,11 +1034,11 @@ export default function MobileScannerView({ user, onDeviceScanned, onOpenPhone3D
               <button
                 onClick={() => {
                   stopStress();
-                  setStressStatus('CANCELADO');
+                  setStressStatus(t('stress.cancelled'));
                 }}
                 className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
               >
-                <Square className="w-3.5 h-3.5" /> Cancelar Test
+                <Square className="w-3.5 h-3.5" /> {t('mb.scStCancel')}
               </button>
             )}
           </div>

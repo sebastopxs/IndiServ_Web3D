@@ -13,8 +13,10 @@ import {
   getThemeStyle,
 } from '../utils/cosmetics';
 import { AvatarWithCosmetic, BannerOverlayEffect } from './CosmeticVisuals';
+import { useI18n } from '../i18n/context';
 
 export default function PublicOperatorCard({ slug, onClose }) {
+  const { t } = useI18n();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [profile, setProfile] = useState(null);
@@ -67,21 +69,21 @@ export default function PublicOperatorCard({ slug, onClose }) {
             <ArrowLeft className="w-3.5 h-3.5" /> Ir a IndiServ Analytica
           </button>
           <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-slate-400">
-            Tarjeta de Operador
+            {t('acc.pubHeader')}
           </span>
         </div>
 
         {loading ? (
           <div className="instrument-card rounded-2xl p-8 flex flex-col items-center justify-center gap-3">
             <div className="w-7 h-7 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin" />
-            <p className="text-xs text-slate-400">Cargando identidad pública @{slug}…</p>
+            <p className="text-xs text-slate-400">{t('acc.pubLoading', { slug })}</p>
           </div>
         ) : error || !profile ? (
           <div className="instrument-card rounded-2xl p-6 text-center space-y-3 border border-rose-500/30">
             <div className="w-12 h-12 mx-auto rounded-2xl bg-rose-500/12 border border-rose-500/30 flex items-center justify-center">
               <AlertCircle className="w-6 h-6 text-rose-400" />
             </div>
-            <h1 className="text-base font-semibold text-white">Perfil no disponible</h1>
+            <h1 className="text-base font-semibold text-white">{t('acc.pubUnavail')}</h1>
             <p className="text-xs text-slate-400 leading-relaxed">{error}</p>
           </div>
         ) : (
@@ -150,7 +152,7 @@ export default function PublicOperatorCard({ slug, onClose }) {
 
               <div className="flex items-center gap-2 text-[10px] text-slate-500 pt-1 border-t border-slate-800/70">
                 <Shield className="w-3.5 h-3.5 text-emerald-400/80 shrink-0" />
-                <span>Identidad visual pública · Sin datos personales ni tickets expuestos.</span>
+                <span>{t('acc.pubFooter')}</span>
               </div>
             </div>
           </article>

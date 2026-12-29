@@ -11,6 +11,7 @@ import {
   computeUpgradeRecommendations,
   openTechnicalPdfReport,
 } from '../utils/upgradeAndCompare';
+import { useI18n } from '../i18n/context';
 
 const ICON_MAP = {
   'Procesador/Refrigeración': { icon: Cpu, color: 'text-cyan-400' },
@@ -47,6 +48,7 @@ function parseBoardFallback(placaBase = '') {
 }
 
 export default function TechSidebar({ selectedComponent, ticketData, user = null, onCloseComponent }) {
+  const { t } = useI18n();
   if (!ticketData) {
     return (
       <aside className="w-full md:w-[410px] shrink-0 h-[44vh] md:h-full bg-[#101521] md:bg-[#101521]/95 md:backdrop-blur-xl border-t md:border-t-0 md:border-l border-slate-800/80 p-6">
@@ -81,11 +83,11 @@ export default function TechSidebar({ selectedComponent, ticketData, user = null
         )));
   const tipoLabel = isPhone
     ? rawTipo === 'tablet'
-      ? 'Tablet Android'
-      : 'Smartphone Android'
+      ? t('mb.scTab')
+      : t('mb.scPh')
     : isLaptop
-    ? 'Laptop / Portátil'
-    : 'PC de Escritorio';
+    ? t('telemetry.laptop')
+    : t('telemetry.desktop');
 
   const parsedBoard = parseBoardFallback(ticketData.placa_base);
   const modeloEquipo = specs.modelo_comercial || parsedBoard.modeloComercial || 'Equipo Estándar';
@@ -230,14 +232,14 @@ export default function TechSidebar({ selectedComponent, ticketData, user = null
           <div className="flex items-center justify-between text-[11px] text-slate-400">
             <span className="inline-flex items-center gap-1.5">
               <Calendar className="w-3 h-3 text-slate-500" />
-              {ticketData.scan_date || 'En tiempo real'}
+              {ticketData.scan_date || t('mb.sbLive')}
             </span>
             <button
               type="button"
               onClick={() => openTechnicalPdfReport(ticketData, user)}
               className="inline-flex items-center gap-1 text-[10px] font-semibold text-cyan-300 hover:text-white bg-cyan-500/10 border border-cyan-500/25 px-2 py-0.5 rounded-md"
             >
-              <FileDown className="w-3 h-3" /> Reporte PDF + QR
+              <FileDown className="w-3 h-3" /> {t('mobile.pdfBtn')} + QR
             </button>
           </div>
         </header>
@@ -248,7 +250,7 @@ export default function TechSidebar({ selectedComponent, ticketData, user = null
             <div className="instrument-card rounded-2xl p-4 space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="text-[11px] text-slate-400 font-medium mb-0.5">Índice de Salud Global</p>
+                  <p className="text-[11px] text-slate-400 font-medium mb-0.5">{t('mb.sbHealth')}</p>
                   <div className="flex items-baseline gap-1.5">
                     <span className="text-3xl font-bold font-mono tabular-nums text-white">{healthScore}</span>
                     <span className="text-sm text-slate-500 font-medium">/100</span>
@@ -264,7 +266,7 @@ export default function TechSidebar({ selectedComponent, ticketData, user = null
                   }`}
                 >
                   {isOptimal ? <CheckCircle2 className="w-3 h-3" /> : <AlertTriangle className="w-3 h-3" />}
-                  {isOptimal ? 'Certificación Óptima' : isCritical ? 'Estado Crítico' : 'Requiere Atención'}
+                  {isOptimal ? t('mb.sbOpt') : isCritical ? t('mb.sbCrit') : t('mb.sbAttn')}
                 </span>
               </div>
 
@@ -288,7 +290,7 @@ export default function TechSidebar({ selectedComponent, ticketData, user = null
                 </div>
               ) : (
                 <p className="text-[11px] text-emerald-300/90 pt-2 border-t border-white/[0.05]">
-                  ✔ Sin errores críticos de hardware, capacidad ni licencia detectados en este reporte.
+                  ✔ {t('mb.sbNoErr')}
                 </p>
               )}
             </div>
@@ -296,22 +298,22 @@ export default function TechSidebar({ selectedComponent, ticketData, user = null
             {/* 2. Identidad del Equipo, Placa Base, Firmware BIOS y Sistema Operativo (Ficha Completa) */}
             <div className="space-y-2">
               <h3 className="text-[11px] text-cyan-400 font-semibold uppercase tracking-wider">
-                Identidad, Placa Base, Firmware BIOS y Entorno
+                {t('mb.sbIdT')}
               </h3>
               <div className="instrument-card rounded-2xl px-4 py-2.5">
-                <InfoRow label="Tipo de Equipo" value={tipoLabel} valueClass="text-cyan-300 font-semibold" />
-                <InfoRow label="Modelo del Equipo" value={modeloEquipo} valueClass="text-white font-semibold" />
-                <InfoRow label="Fabricante Placa" value={fabricantePlaca} />
-                <InfoRow label="Modelo de Placa" value={modeloPlaca} valueClass="font-mono text-slate-200" />
-                <InfoRow label="Proveedor BIOS" value={biosProveedor} />
-                <InfoRow label="Versión / Fecha BIOS" value={biosVersionFecha} valueClass="font-mono text-slate-200" />
-                <InfoRow label="Sistema Operativo" value={soNombre} />
-                <InfoRow label="Versión / Build" value={soBuild} valueClass="font-mono text-slate-300" />
-                <InfoRow label="Tiempo Encendido" value={soUptime} />
+                <InfoRow label={t('telemetry.deviceType')} value={tipoLabel} valueClass="text-cyan-300 font-semibold" />
+                <InfoRow label={t('telemetry.commercialModel')} value={modeloEquipo} valueClass="text-white font-semibold" />
+                <InfoRow label={t('telemetry.moboVendor')} value={fabricantePlaca} />
+                <InfoRow label={t('telemetry.moboModel')} value={modeloPlaca} valueClass="font-mono text-slate-200" />
+                <InfoRow label={t('telemetry.biosVendor')} value={biosProveedor} />
+                <InfoRow label={t('telemetry.biosFirmware')} value={biosVersionFecha} valueClass="font-mono text-slate-200" />
+                <InfoRow label={t('telemetry.osTitle')} value={soNombre} />
+                <InfoRow label="Build" value={soBuild} valueClass="font-mono text-slate-300" />
+                <InfoRow label={t('tel.netUptime')} value={soUptime} />
                 {licText && (
                   <div className="flex items-start justify-between gap-3 py-1.5 border-b border-white/[0.04] last:border-b-0">
                     <span className="text-[11px] text-slate-400 shrink-0 inline-flex items-center gap-1">
-                      <KeyRound className="w-3 h-3 text-slate-500" /> Licencia Windows
+                      <KeyRound className="w-3 h-3 text-slate-500" /> {t('telemetry.winLicense')}
                     </span>
                     <span className={`text-[11px] font-semibold text-right ${licStatusClass}`}>{licText}</span>
                   </div>
@@ -332,13 +334,13 @@ export default function TechSidebar({ selectedComponent, ticketData, user = null
             {/* 3. Configuración Base de Hardware */}
             <div className="space-y-2">
               <h3 className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">
-                Hardware, Sensores y Conectividad
+                {t('mb.sbHwT')}
               </h3>
               <div className="instrument-card rounded-2xl p-4 space-y-3">
                 {ticketData.cpu && (
                   <div>
                     <span className="text-[9px] uppercase tracking-wider text-cyan-400/90 font-semibold block">
-                      Procesador (CPU)
+                      {t('receipt.cpu')} (CPU)
                     </span>
                     <p className="text-xs font-medium text-slate-100 mt-0.5 leading-snug">{ticketData.cpu}</p>
                     {specs.cpu?.uso_total_pct != null && (
@@ -351,7 +353,7 @@ export default function TechSidebar({ selectedComponent, ticketData, user = null
                 {ticketData.ram && (
                   <div className="border-t border-white/[0.04] pt-2.5">
                     <span className="text-[9px] uppercase tracking-wider text-emerald-400/90 font-semibold block">
-                      Memoria RAM
+                      {t('receipt.ram')}
                     </span>
                     <p className="text-xs font-medium text-slate-100 mt-0.5 leading-snug">{ticketData.ram}</p>
                     {specs.ram?.uso_pct != null && (
@@ -365,7 +367,7 @@ export default function TechSidebar({ selectedComponent, ticketData, user = null
                 {ticketData.gpu && (
                   <div className="border-t border-white/[0.04] pt-2.5">
                     <span className="text-[9px] uppercase tracking-wider text-violet-400/90 font-semibold block">
-                      Tarjeta Gráfica (GPU)
+                      {t('receipt.gpu')} (GPU)
                     </span>
                     <p className="text-xs font-medium text-slate-100 mt-0.5 leading-snug">{ticketData.gpu}</p>
                   </div>
@@ -373,7 +375,7 @@ export default function TechSidebar({ selectedComponent, ticketData, user = null
                 {ticketData.almacenamiento && (
                   <div className="border-t border-white/[0.04] pt-2.5">
                     <span className="text-[9px] uppercase tracking-wider text-amber-400/90 font-semibold block">
-                      Almacenamiento
+                      {t('receipt.storage')}
                     </span>
                     <p className="text-xs font-medium text-slate-100 mt-0.5 leading-snug">{ticketData.almacenamiento}</p>
                     {Array.isArray(specs.discos?.particiones) && specs.discos.particiones.length > 0 && (
@@ -393,7 +395,7 @@ export default function TechSidebar({ selectedComponent, ticketData, user = null
                 {ticketData.refrigeracion && (
                   <div className="border-t border-white/[0.04] pt-2.5">
                     <span className="text-[9px] uppercase tracking-wider text-teal-400/90 font-semibold block">
-                      {isPhone ? 'Batería y Energía' : 'Refrigeración'}
+                      {isPhone ? t('tel.batEnergy') : t('telemetry.cooling')}
                     </span>
                     <p className="text-xs font-medium text-slate-100 mt-0.5 leading-snug">{ticketData.refrigeracion}</p>
                     {bateria && (bateria.voltaje_mv || bateria.tecnologia) && (
@@ -427,20 +429,20 @@ export default function TechSidebar({ selectedComponent, ticketData, user = null
             {ticketData.diagnostico && (
               <div className="space-y-2.5">
                 <h3 className="text-[10px] text-slate-400 uppercase tracking-widest font-semibold flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-amber-400" /> Dictamen del Diagnóstico
+                  <ShieldCheck className="w-3.5 h-3.5 text-amber-400" /> {t('mb.sbVerd')}
                 </h3>
                 <div className="bg-amber-500/[0.06] border border-amber-500/20 rounded-2xl p-4 space-y-3">
                   <div className="flex items-start gap-2.5">
                     <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                     <div>
-                      <p className="text-[10px] text-amber-400 font-semibold uppercase tracking-wider">Hallazgo Principal</p>
+                      <p className="text-[10px] text-amber-400 font-semibold uppercase tracking-wider">{t('receipt.whatWeFound')}</p>
                       <p className="text-xs text-slate-100 mt-0.5 leading-relaxed font-medium">{ticketData.diagnostico}</p>
                     </div>
                   </div>
                   {ticketData.solucion && (
                     <div className="border-t border-amber-500/15 pt-2.5">
                       <p className="text-[10px] text-emerald-400 font-semibold uppercase tracking-wider flex items-center gap-1 mb-1">
-                        <CheckCircle2 className="w-3 h-3" /> Guía de Solución Paso a Paso:
+                        <CheckCircle2 className="w-3 h-3" /> {t('mb.sbSol')}
                       </p>
                       <p className="text-xs text-slate-300 leading-relaxed whitespace-pre-line pl-1">{ticketData.solucion}</p>
                     </div>
@@ -456,7 +458,7 @@ export default function TechSidebar({ selectedComponent, ticketData, user = null
               return (
                 <div className="space-y-2">
                   <h3 className="text-[10px] text-slate-400 uppercase tracking-widest font-semibold flex items-center gap-1.5">
-                    <TrendingUp className="w-3.5 h-3.5 text-emerald-400" /> Asistente de Upgrades
+                    <TrendingUp className="w-3.5 h-3.5 text-emerald-400" /> {t('tel.aiUpgT')}
                   </h3>
                   <div className="space-y-2">
                     {upgrades.map((u, idx) => (
@@ -495,7 +497,7 @@ export default function TechSidebar({ selectedComponent, ticketData, user = null
             {/* 5. Puntos de Auditoría */}
             <div className="space-y-2">
               <h3 className="text-[10px] text-slate-400 uppercase tracking-widest font-semibold flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5" /> Puntos de Auditoría
+                <ShieldCheck className="w-3.5 h-3.5" /> {t('mb.sbAud')}
               </h3>
               <div className="space-y-1.5">
                 {checks.map((c, i) => (
@@ -517,7 +519,7 @@ export default function TechSidebar({ selectedComponent, ticketData, user = null
             {/* 6. Componentes 3D Interactivos */}
             <div className="space-y-2 pt-1">
               <h3 className="text-[10px] text-slate-400 uppercase tracking-widest font-semibold">
-                Componentes Auditados (Clic para Inspeccionar)
+                {t('mb.sbParts')}
               </h3>
               {Object.keys(components).map((cat) => {
                 const entry = ICON_MAP[cat] || { icon: Wrench, color: 'text-slate-400' };
@@ -546,7 +548,7 @@ export default function TechSidebar({ selectedComponent, ticketData, user = null
               onClick={() => onCloseComponent(null, 'close')}
               className="group flex items-center gap-1.5 text-[11px] font-medium text-slate-400 hover:text-white"
             >
-              <span>&larr;</span> Volver al reporte global
+              <span>&larr;</span> {t('mb.sbBack')}
             </button>
 
             <div className="instrument-card rounded-2xl p-5 space-y-5">
@@ -566,25 +568,25 @@ export default function TechSidebar({ selectedComponent, ticketData, user = null
 
               <div>
                 <h4 className="text-[10px] text-slate-400 uppercase tracking-widest font-semibold mb-2">
-                  Especificaciones Técnicas
+                  {t('mb.sbSpecs')}
                 </h4>
                 <p className="text-xs text-slate-100 leading-relaxed font-medium bg-[#0f172a]/80 p-3 rounded-xl border border-slate-800">
-                  {selectedComponent.data?.specs || 'Sin datos registrados para esta pieza.'}
+                  {selectedComponent.data?.specs || 'N/D'}
                 </p>
               </div>
 
               <div className="bg-[#0f172a]/60 border border-slate-800 rounded-xl p-4">
                 <h4 className="text-[10px] text-slate-400 uppercase tracking-widest font-semibold mb-2 flex items-center gap-1.5">
-                  <Activity className="w-3 h-3 text-cyan-400" /> Dictamen de Auditoría
+                  <Activity className="w-3 h-3 text-cyan-400" /> {t('mb.sbAudV')}
                 </h4>
                 <p className="text-xs text-slate-300 leading-relaxed">
-                  {selectedComponent.data?.diagnostic || 'No se registraron anomalías en este componente.'}
+                  {selectedComponent.data?.diagnostic || t('mb.sbNoErr')}
                 </p>
               </div>
 
               <div className="bg-emerald-500/[0.05] border border-emerald-500/15 rounded-xl p-4">
                 <h4 className="text-[10px] text-emerald-400 uppercase tracking-widest font-semibold mb-2 flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3 h-3" /> Recomendación Técnica
+                  <CheckCircle2 className="w-3 h-3" /> {t('mb.sbRec')}
                 </h4>
                 <p className="text-xs text-emerald-200/90 leading-relaxed whitespace-pre-line">
                   {selectedComponent.data?.recommendation || 'Sin acciones correctivas requeridas.'}

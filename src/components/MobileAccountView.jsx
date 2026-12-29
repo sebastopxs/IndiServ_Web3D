@@ -847,13 +847,13 @@ export default function MobileAccountView({
         <header className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-400">
-              Identidad, Perfil Vivo y Privacidad ARCO
+              {t('acc.sub')}
             </p>
-            <h1 className="text-xl font-semibold text-white">Mi Cuenta, Personalización y Seguridad</h1>
+            <h1 className="text-xl font-semibold text-white">{t('acc.title')}</h1>
           </div>
           {cosmeticPreview && (
             <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-violet-500/15 text-violet-200 border border-violet-400/40">
-              Vista previa cosmética activa
+              {t('acc.previewBadge')}
             </span>
           )}
         </header>
@@ -864,9 +864,9 @@ export default function MobileAccountView({
               <div className="w-14 h-14 mx-auto rounded-2xl bg-cyan-500/12 border border-cyan-500/30 flex items-center justify-center">
                 <User className="w-7 h-7 text-cyan-400" />
               </div>
-              <h2 className="text-base font-semibold text-white">Modo Explorador sin Cuenta</h2>
+              <h2 className="text-base font-semibold text-white">{t('acc.guestTitle')}</h2>
               <p className="text-xs text-slate-400 leading-relaxed">
-                Inicia sesión con tu cuenta verificada para personalizar tu perfil vivo, gestionar cosméticos, cambiar tu contraseña con OTP o administrar tus datos personales.
+                {t('acc.guestDesc')}
               </p>
               {onRequestLogin && (
                 <button
@@ -874,7 +874,7 @@ export default function MobileAccountView({
                   onClick={onRequestLogin}
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#03160f] font-semibold text-xs"
                 >
-                  <LogIn className="w-4 h-4" /> Iniciar Sesión / Registrarse
+                  <LogIn className="w-4 h-4" /> {t('acc.loginReg')}
                 </button>
               )}
             </div>
@@ -919,14 +919,14 @@ export default function MobileAccountView({
                     className="px-2.5 py-1.5 rounded-lg bg-[#0d131f]/80 hover:bg-[#0d131f] text-slate-100 border border-slate-700/80 backdrop-blur-sm text-[11px] font-medium inline-flex items-center gap-1.5 disabled:opacity-50"
                   >
                     <ImagePlus className="w-3.5 h-3.5 text-cyan-400" />
-                    {bannerBusy ? 'Guardando…' : user.banner_data ? 'Cambiar portada' : 'Subir portada'}
+                    {bannerBusy ? t('win.saving') : user.banner_data ? t('acc.chgBanner') : t('acc.upBanner')}
                   </button>
                   {user.banner_data && (
                     <button
                       type="button"
                       disabled={bannerBusy}
                       onClick={handleRemoveBanner}
-                      title="Quitar portada"
+                      title={t('acc.rmBanner')}
                       className="p-1.5 rounded-lg bg-[#0d131f]/80 hover:bg-rose-950/80 text-slate-200 hover:text-rose-300 border border-slate-700/80 backdrop-blur-sm disabled:opacity-50"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -983,7 +983,7 @@ export default function MobileAccountView({
                   className="text-left bg-[#101521] hover:bg-[#141c2d] border border-slate-800 hover:border-cyan-500/40 rounded-xl p-3 transition-colors"
                 >
                   <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-slate-400">
-                    <Laptop className="w-3.5 h-3.5 text-cyan-400" /> Equipos Confiables
+                    <Laptop className="w-3.5 h-3.5 text-cyan-400" /> {t('acc.tabDevices')}
                   </div>
                   <p className="text-lg font-semibold text-white font-mono mt-1">
                     {profileStats.dispositivos_confiables ?? '—'}
@@ -991,7 +991,7 @@ export default function MobileAccountView({
                 </button>
                 <div className="bg-[#101521] border border-slate-800 rounded-xl p-3">
                   <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-slate-400">
-                    <Ticket className="w-3.5 h-3.5 text-emerald-400" /> Tickets Privados
+                    <Ticket className="w-3.5 h-3.5 text-emerald-400" /> {t('nav.ticketsShort')}
                   </div>
                   <p className="text-lg font-semibold text-white font-mono mt-1">
                     {profileStats.tickets_count ?? '—'}
@@ -1014,7 +1014,7 @@ export default function MobileAccountView({
                   className="flex-1 py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#03160f] font-semibold text-xs inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
                 >
                   <Camera className="w-4 h-4" />
-                  {avatarBusy ? 'Guardando…' : 'Subir / Cambiar Foto'}
+                  {avatarBusy ? t('win.saving') : t('acc.upChgPhoto')}
                 </button>
                 {user.avatar_data && (
                   <button
@@ -1023,7 +1023,7 @@ export default function MobileAccountView({
                     onClick={handleRemoveAvatar}
                     className="py-2.5 px-3 rounded-xl bg-[#192235] hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs inline-flex items-center gap-1.5 disabled:opacity-50"
                   >
-                    <Trash2 className="w-3.5 h-3.5" /> Quitar
+                    <Trash2 className="w-3.5 h-3.5" /> {t('win.remove')}
                   </button>
                 )}
               </div>
@@ -1082,7 +1082,7 @@ export default function MobileAccountView({
               <div className="flex items-center gap-2 px-1 pt-1">
                 <Lock className="w-3.5 h-3.5 text-cyan-400" />
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  Seguridad y Opciones Avanzadas
+                  {t('acc.secAdv')}
                 </span>
               </div>
 
@@ -1099,9 +1099,9 @@ export default function MobileAccountView({
                       <Laptop className="w-4 h-4 text-cyan-400" />
                     </div>
                     <div className="min-w-0">
-                      <h2 className="text-sm font-semibold text-white">Equipos Confiables</h2>
+                      <h2 className="text-sm font-semibold text-white">{t('acc.tabDevices')}</h2>
                       <p className="text-[11px] text-slate-400 truncate">
-                        Ver dispositivos autorizados y quitar acceso al instante
+                        {t('acc.devDesc')}
                       </p>
                     </div>
                   </div>
@@ -1137,9 +1137,9 @@ export default function MobileAccountView({
                     </div>
 
                     {devicesLoading && devices.length === 0 ? (
-                      <p className="text-xs text-slate-400 py-3 text-center">Consultando equipos confiables…</p>
+                      <p className="text-xs text-slate-400 py-3 text-center">{t('acc.loadDev')}</p>
                     ) : devices.length === 0 ? (
-                      <p className="text-xs text-slate-400 py-3 text-center">No hay equipos confiables registrados.</p>
+                      <p className="text-xs text-slate-400 py-3 text-center">{t('acc.noDev')}</p>
                     ) : (
                       <div className="space-y-2">
                         {devices.map((dev) => {
@@ -1172,12 +1172,12 @@ export default function MobileAccountView({
                                     </span>
                                     {dev.is_current && (
                                       <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                                        Este equipo
+                                        {t('acc.thisDev')}
                                       </span>
                                     )}
                                     {!dev.is_current && dev.sesion_activa && (
                                       <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
-                                        Activo
+                                        {t('win.active')}
                                       </span>
                                     )}
                                   </div>
@@ -1192,7 +1192,7 @@ export default function MobileAccountView({
                                 onClick={() => handleRevokeDevice(dev)}
                                 className="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 text-[11px] font-semibold shrink-0 disabled:opacity-50"
                               >
-                                {devicesBusyId === dev.id ? '…' : 'Quitar'}
+                                {devicesBusyId === dev.id ? '…' : t('win.remove')}
                               </button>
                             </div>
                           );
@@ -1234,9 +1234,9 @@ export default function MobileAccountView({
                         <Fingerprint className="w-4 h-4 text-emerald-400" />
                       </div>
                       <div className="min-w-0">
-                        <h2 className="text-sm font-semibold text-white">Acceso con Huella Digital</h2>
+                        <h2 className="text-sm font-semibold text-white">{t('acc.bioT')}</h2>
                         <p className="text-[11px] text-slate-400 truncate">
-                          Autoguardado de sesión cifrado en AndroidKeyStore
+                          {t('acc.bioSub')}
                         </p>
                       </div>
                     </div>
@@ -1262,12 +1262,12 @@ export default function MobileAccountView({
                     <div className="px-5 pb-5 pt-2 border-t border-slate-800/80 space-y-3">
                       {!bioStatus.available ? (
                         <p className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-xl p-3">
-                          Configura al menos una huella digital en los Ajustes de seguridad de tu teléfono Android para activar el acceso rápido.
+                          {t('acc.bioNoFp')}
                         </p>
                       ) : bioStatus.hasSavedCredentials ? (
                         <div className="space-y-3">
                           <p className="text-xs text-slate-300 leading-relaxed bg-[#101521] border border-emerald-500/25 rounded-xl p-3">
-                            Tu acceso biométrico está activo y cifrado con AES-256-GCM en el chip de seguridad de este teléfono ({bioStatus.dniMask || user.dni}). Si cambias tu contraseña o quitas este equipo, se desactivará automáticamente.
+                            AES-256-GCM · {bioStatus.dniMask || user.dni}
                           </p>
                           <button
                             type="button"
@@ -1275,20 +1275,17 @@ export default function MobileAccountView({
                             onClick={handleDisableBiometric}
                             className="w-full py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 font-semibold text-xs disabled:opacity-50"
                           >
-                            {bioBusy ? 'Desactivando…' : 'Desactivar Acceso con Huella Digital'}
+                            {bioBusy ? t('win.updating') : t('acc.bioDisable')}
                           </button>
                         </div>
                       ) : (
                         <form onSubmit={handleEnableBiometric} className="space-y-2.5">
-                          <p className="text-[11px] text-slate-400 leading-relaxed">
-                            Ingresa tu contraseña actual una sola vez y confirma tu huella para entrar en segundos sin escribir tus datos cada vez que expire la sesión de 15 minutos.
-                          </p>
                           <div className="flex gap-2">
                             <input
                               type="password"
                               value={bioPwd}
                               onChange={(e) => setBioPwd(e.target.value)}
-                              placeholder="Tu contraseña actual"
+                              placeholder={t('auth.pwdLabel')}
                               className="flex-1 bg-[#0f172a] border border-slate-700 focus:border-emerald-400 rounded-xl px-3 py-2 text-xs text-white outline-none"
                             />
                             <button
@@ -1297,7 +1294,7 @@ export default function MobileAccountView({
                               className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#03160f] font-semibold text-xs inline-flex items-center gap-1.5 shrink-0 disabled:opacity-50"
                             >
                               <Fingerprint className="w-4 h-4" />
-                              {bioBusy ? 'Verificando…' : 'Activar'}
+                              {bioBusy ? t('auth.verifyingCode') : t('acc.bioAct')}
                             </button>
                           </div>
                         </form>
@@ -1337,9 +1334,9 @@ export default function MobileAccountView({
                       <KeyRound className="w-4 h-4 text-cyan-400" />
                     </div>
                     <div className="min-w-0">
-                      <h2 className="text-sm font-semibold text-white">Cambiar Contraseña</h2>
+                      <h2 className="text-sm font-semibold text-white">{t('acc.tabPwd')}</h2>
                       <p className="text-[11px] text-slate-400 truncate">
-                        Doble factor OTP por correo · Cierra otras sesiones activas
+                        {t('acc.pwdSub')}
                       </p>
                     </div>
                   </div>
@@ -1357,21 +1354,21 @@ export default function MobileAccountView({
                         type="password"
                         value={curPwd}
                         onChange={(e) => setCurPwd(e.target.value)}
-                        placeholder="Contraseña actual"
+                        placeholder={t('auth.pwdLabel')}
                         className="bg-[#0f172a] border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white outline-none"
                       />
                       <input
                         type="password"
                         value={newPwd}
                         onChange={(e) => setNewPwd(e.target.value)}
-                        placeholder="Nueva (mín. 8)"
+                        placeholder={t('auth.pwdMinLabel')}
                         className="bg-[#0f172a] border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white outline-none"
                       />
                       <input
                         type="password"
                         value={repPwd}
                         onChange={(e) => setRepPwd(e.target.value)}
-                        placeholder="Confirmar nueva"
+                        placeholder={t('auth.repPwdLabel')}
                         className="bg-[#0f172a] border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white outline-none"
                       />
                       <button
@@ -1380,14 +1377,14 @@ export default function MobileAccountView({
                         className="sm:col-span-3 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
                       >
                         <ShieldCheck className="w-4 h-4" />
-                        {pwdBusy && !pwdChallenge ? 'Validando y enviando OTP…' : 'Paso 1: Enviar Código OTP al Correo'}
+                        {pwdBusy && !pwdChallenge ? t('auth.verifyingCode') : t('acc.pwdStep1')}
                       </button>
                     </form>
 
                     {pwdChallenge && (
                       <form onSubmit={handlePwdVerify} className="bg-[#101521] border border-cyan-500/30 rounded-xl p-3.5 space-y-2.5">
                         <p className="text-[11px] text-cyan-300 font-medium">
-                          Paso 2: Ingresa el código de 6 dígitos enviado a {pwdChallenge.maskedEmail}
+                          {t('acc.pwdStep2', { email: pwdChallenge.maskedEmail })}
                         </p>
                         <div className="flex gap-2">
                           <input
@@ -1404,7 +1401,7 @@ export default function MobileAccountView({
                             disabled={pwdBusy || pwdOtp.length !== 6}
                             className="flex-1 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#03160f] font-semibold text-xs disabled:opacity-50"
                           >
-                            {pwdBusy ? 'Verificando…' : 'Confirmar Cambio de Contraseña'}
+                            {pwdBusy ? t('auth.verifyingCode') : t('acc.pwdConfirm')}
                           </button>
                         </div>
                       </form>
@@ -1441,9 +1438,9 @@ export default function MobileAccountView({
                     <FileText className="w-4 h-4 text-emerald-400" />
                   </div>
                   <div className="min-w-0">
-                    <h2 className="text-sm font-semibold text-white">Política de Privacidad y Derechos ARCO</h2>
+                    <h2 className="text-sm font-semibold text-white">{t('auth.legalTitle')}</h2>
                     <p className="text-[11px] text-slate-400 truncate">
-                      {VERSION_POLITICA} · Ley N.° 29733 y manejo de datos
+                      {VERSION_POLITICA} · Ley N.° 29733
                     </p>
                   </div>
                 </div>
@@ -1469,9 +1466,9 @@ export default function MobileAccountView({
                       <AlertTriangle className="w-4 h-4 text-rose-400" />
                     </div>
                     <div className="min-w-0">
-                      <h2 className="text-sm font-semibold text-rose-300">Eliminar Cuenta Permanentemente</h2>
+                      <h2 className="text-sm font-semibold text-rose-300">{t('acc.delT')}</h2>
                       <p className="text-[11px] text-slate-400 truncate">
-                        Zona de peligro · Borra perfil, sesiones y todos tus tickets
+                        {t('acc.delSub')}
                       </p>
                     </div>
                   </div>
@@ -1485,7 +1482,7 @@ export default function MobileAccountView({
                 {openSection === 'delete' && (
                   <div className="px-5 pb-5 pt-2 border-t border-rose-500/25 space-y-3.5">
                     <p className="text-[11px] text-rose-200/85 leading-relaxed bg-rose-950/40 border border-rose-500/25 rounded-xl p-3">
-                      Acción irreversible (Derecho ARCO): borrará permanentemente tu cuenta, tu foto de perfil, tus dispositivos confiables, sesiones activas y <strong>todos tus tickets de diagnóstico y sugerencias</strong>.
+                      {t('acc.delWarn')}
                     </p>
 
                     <form onSubmit={handleDeleteInit} className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1493,14 +1490,14 @@ export default function MobileAccountView({
                         type="password"
                         value={delPwd}
                         onChange={(e) => setDelPwd(e.target.value)}
-                        placeholder="Contraseña actual"
+                        placeholder={t('auth.pwdLabel')}
                         className="bg-[#0f172a] border border-rose-900/70 focus:border-rose-400 rounded-xl px-3 py-2 text-xs text-white outline-none"
                       />
                       <input
                         type="text"
                         value={delConfirm}
                         onChange={(e) => setDelConfirm(e.target.value)}
-                        placeholder="Escriba ELIMINAR para confirmar"
+                        placeholder={t('acc.delPh')}
                         className="bg-[#0f172a] border border-rose-900/70 focus:border-rose-400 rounded-xl px-3 py-2 text-xs text-white outline-none"
                       />
                       <button
@@ -1510,15 +1507,15 @@ export default function MobileAccountView({
                       >
                         <Trash2 className="w-4 h-4" />
                         {delBusy && !delChallenge
-                          ? 'Enviando código OTP de confirmación…'
-                          : 'Paso 1: Solicitar Código OTP de Eliminación'}
+                          ? t('auth.verifyingCode')
+                          : t('acc.delStep1')}
                       </button>
                     </form>
 
                     {delChallenge && (
                       <form onSubmit={handleDeleteVerify} className="bg-[#12090d] border border-rose-500/45 rounded-xl p-3.5 space-y-2.5">
                         <p className="text-[11px] text-rose-300 font-medium">
-                          Paso 2: Ingresa el código irreversible enviado a {delChallenge.maskedEmail}
+                          {t('auth.otpSentTo', { email: delChallenge.maskedEmail })}
                         </p>
                         <div className="flex gap-2">
                           <input
@@ -1535,7 +1532,7 @@ export default function MobileAccountView({
                             disabled={delBusy || delOtp.length !== 6}
                             className="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs disabled:opacity-50"
                           >
-                            {delBusy ? 'Eliminando…' : 'Eliminar Cuenta y Tickets'}
+                            {delBusy ? t('win.updating') : t('acc.delConfirm')}
                           </button>
                         </div>
                       </form>
@@ -1567,7 +1564,7 @@ export default function MobileAccountView({
             <div className="px-5 py-4 bg-[#0f172a] border-b border-slate-800 flex items-center justify-between">
               <div>
                 <h2 className="text-sm font-semibold text-cyan-400">
-                  Política de Privacidad y Términos de Uso
+                  {t('auth.legalTitle')}
                 </h2>
                 <p className="text-[10px] text-slate-400">{VERSION_POLITICA}</p>
               </div>
@@ -1590,7 +1587,7 @@ export default function MobileAccountView({
                 onClick={() => setShowPolicyModal(false)}
                 className="px-4 py-2 rounded-lg text-xs font-medium text-slate-200 bg-slate-800 hover:bg-slate-700"
               >
-                Cerrar
+                {t('common.close')}
               </button>
             </div>
           </div>

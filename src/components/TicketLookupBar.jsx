@@ -388,7 +388,7 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
               </span>
               <span className="text-xs font-mono font-semibold text-white truncate">{item.id_ticket}</span>
               <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
-                {isPhone ? 'Teléfono' : isLap ? 'Laptop' : 'PC'}
+                {isPhone ? t('tickets.phones') : isLap ? t('tickets.laptops') : t('tickets.desktops')}
               </span>
               {errs.length > 0 && (
                 <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 inline-flex items-center gap-1">
@@ -500,7 +500,7 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
                   disabled={pairLoading || !pairInput.trim()}
                   className="px-3.5 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-[#04141d] font-bold text-xs shrink-0"
                 >
-                  {pairLoading ? 'Vinculando…' : 'Vincular'}
+                  {pairLoading ? t('tickets.pairing') : t('tickets.pairBind')}
                 </button>
               </div>
               {pairError && <p className="text-[11px] text-rose-300">{pairError}</p>}
@@ -512,7 +512,7 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-200 border border-cyan-400/35">
-                    PC Emparejado vía QR
+                    {t('tickets.pairedBadge')}
                   </span>
                   <span className="text-xs font-mono font-bold text-white">{pairedTicket.id_ticket}</span>
                   <span className="text-xs font-mono text-emerald-300 font-bold">
@@ -520,7 +520,7 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
                   </span>
                 </div>
                 <p className="text-xs text-slate-200 truncate mt-1">
-                  {getDeviceModelName(pairedTicket)} · {pairedTicket.cpu || 'Telemetría PC'}
+                  {getDeviceModelName(pairedTicket)} · {pairedTicket.cpu || 'PC'}
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -529,7 +529,7 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
                   onClick={() => onSelectTicket(pairedTicket.id_ticket, pairedTicket.share_token || '')}
                   className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#03160f] font-bold text-[11px]"
                 >
-                  Abrir 3D
+                  {t('tickets.open3d')}
                 </button>
                 {recent.length > 0 && (
                   <button
@@ -543,7 +543,7 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
                     }}
                     className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-cyan-400/40 text-cyan-200 font-semibold text-[11px] inline-flex items-center gap-1"
                   >
-                    <GitCompareArrows className="w-3.5 h-3.5" /> Comparar
+                    <GitCompareArrows className="w-3.5 h-3.5" /> {t('tickets.compare')}
                   </button>
                 )}
                 <button
@@ -569,24 +569,24 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
           <div className="space-y-2.5">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <div className="instrument-card rounded-xl p-3">
-                <span className="text-[10px] text-slate-400 block">Reportes Totales</span>
+                <span className="text-[10px] text-slate-400 block">{t('vis.tkTotRep')}</span>
                 <span className="text-xl font-bold font-mono text-white">{fleetStats.totalReports}</span>
               </div>
               <div className="instrument-card rounded-xl p-3">
-                <span className="text-[10px] text-slate-400 block">Equipos Distintos</span>
+                <span className="text-[10px] text-slate-400 block">{t('vis.tkUniq')}</span>
                 <span className="text-xl font-bold font-mono text-cyan-300">{fleetStats.uniqueDevices}</span>
               </div>
               <div className="instrument-card rounded-xl p-3">
-                <span className="text-[10px] text-slate-400 block">Con Alertas / Críticos</span>
+                <span className="text-[10px] text-slate-400 block">{t('tickets.alerts')}</span>
                 <span className={`text-xl font-bold font-mono ${fleetStats.alertCount > 0 ? 'text-amber-300' : 'text-emerald-400'}`}>
                   {fleetStats.alertCount}
                   {fleetAnalytics.criticalCount > 0 && (
-                    <span className="text-xs text-rose-400 ml-1">({fleetAnalytics.criticalCount} crít.)</span>
+                    <span className="text-xs text-rose-400 ml-1">({fleetAnalytics.criticalCount})</span>
                   )}
                 </span>
               </div>
               <div className="instrument-card rounded-xl p-3">
-                <span className="text-[10px] text-slate-400 block">Salud Promedio</span>
+                <span className="text-[10px] text-slate-400 block">{t('vis.tkAvgH')}</span>
                 <span className="text-xl font-bold font-mono text-emerald-400">{fleetStats.avgHealth}/100</span>
               </div>
             </div>
@@ -598,9 +598,9 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
                 </span>
                 <span className="font-mono">PC: <strong>{fleetAnalytics.counts.desktop}</strong></span>
                 <span className="font-mono">Laptop: <strong>{fleetAnalytics.counts.laptop}</strong></span>
-                <span className="font-mono">Teléfono: <strong>{fleetAnalytics.counts.phone}</strong></span>
+                <span className="font-mono">{t('tickets.phones')}: <strong>{fleetAnalytics.counts.phone}</strong></span>
                 <span className="text-slate-400">
-                  · Falla top: <strong className="text-amber-300">{fleetAnalytics.topFault}</strong>
+                  · Top: <strong className="text-amber-300">{fleetAnalytics.topFault}</strong>
                   {fleetAnalytics.topFaultCount > 0 ? ` (${fleetAnalytics.topFaultCount})` : ''}
                 </span>
               </div>
@@ -619,7 +619,7 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
                   }`}
                 >
                   <GitCompareArrows className="w-3.5 h-3.5" />
-                  {compareMode ? `Comparar (${compareIds.length}/2)` : 'Comparar Antes/Después'}
+                  {compareMode ? `${t('tickets.compare')} (${compareIds.length}/2)` : t('tickets.compare')}
                 </button>
                 {compareMode && compareIds.length === 2 && (
                   <button
@@ -645,7 +645,7 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
                 type="text"
                 value={filterText}
                 onChange={(e) => setFilterText(e.target.value)}
-                placeholder="Filtrar entre tus equipos por modelo (LOQ, Galaxy...), CPU, fecha o error…"
+                placeholder={t('vis.tkFltPh')}
                 className="w-full bg-[#101521] border border-slate-800 focus:border-cyan-400 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-100 outline-none"
               />
             </div>
@@ -653,11 +653,11 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
             {/* Pills de Tipo de Equipo */}
             <div className="flex flex-wrap items-center gap-1.5">
               {[
-                { id: 'all', label: 'Todos' },
-                { id: 'laptop', label: '💻 Laptops' },
-                { id: 'desktop', label: '🖥️ PCs' },
-                { id: 'phone', label: '📱 Teléfonos' },
-                { id: 'alerts', label: '⚠ Con Alertas' },
+                { id: 'all', label: t('tickets.all') },
+                { id: 'laptop', label: `💻 ${t('tickets.laptops')}` },
+                { id: 'desktop', label: `🖥️ ${t('tickets.desktops')}` },
+                { id: 'phone', label: `📱 ${t('tickets.phones')}` },
+                { id: 'alerts', label: `⚠ ${t('tickets.alerts')}` },
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -678,12 +678,12 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.05]">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="text-[10px] text-slate-400 font-semibold inline-flex items-center gap-1">
-                  <Layers className="w-3 h-3" /> Agrupar:
+                  <Layers className="w-3 h-3" />
                 </span>
                 {[
-                  { id: 'date', label: '📅 Por Fecha' },
-                  { id: 'device', label: '💻 Por Equipo' },
-                  { id: 'none', label: 'Lista' },
+                  { id: 'date', label: `📅 ${t('vis.tkGDate')}` },
+                  { id: 'device', label: `💻 ${t('vis.tkGDev')}` },
+                  { id: 'none', label: t('vis.tkGFlat') },
                 ].map((g) => (
                   <button
                     key={g.id}
@@ -707,11 +707,11 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
                   onChange={(e) => setSortBy(e.target.value)}
                   className="bg-[#101521] border border-slate-700 text-slate-200 text-[11px] rounded-lg px-2 py-1 outline-none focus:border-cyan-400"
                 >
-                  <option value="date_desc">Más recientes primero</option>
-                  <option value="date_asc">Más antiguos primero</option>
-                  <option value="health_asc">Peor salud / Errores primero</option>
-                  <option value="health_desc">Mejor salud primero</option>
-                  <option value="model_asc">Modelo / Equipo (A-Z)</option>
+                  <option value="date_desc">{t('vis.tkSNew')}</option>
+                  <option value="date_asc">{t('vis.tkSOld')}</option>
+                  <option value="health_asc">{t('vis.tkSWorst')}</option>
+                  <option value="health_desc">{t('vis.tkSBest')}</option>
+                  <option value="model_asc">{t('vis.tkSMod')}</option>
                 </select>
               </div>
             </div>
@@ -723,7 +723,7 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
           <div className="flex items-center justify-between px-1">
             <p className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold flex items-center gap-1.5">
               <Lock className="w-3.5 h-3.5 text-emerald-400" />
-              {ownerDni ? `Mis Reportes Privados (DNI ${maskedDni})` : 'Historial Privado en la Nube'}
+              {ownerDni ? `${t('vis.tkMyRep')} (DNI ${maskedDni})` : t('vis.tkMyRep')}
             </p>
             {ownerDni && (
               <div className="flex items-center gap-2">
@@ -738,7 +738,7 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
                     }`}
                   >
                     <ShieldAlert className="w-3 h-3" />
-                    {showHoneyAlerts ? 'Ver Mis Reportes' : '🍯 Alertas Honeytoken'}
+                    {showHoneyAlerts ? t('vis.tkMyRep') : `🍯 ${t('vis.tkHoney')}`}
                   </button>
                 )}
                 <span className="text-[10px] text-slate-500 font-mono">
@@ -750,11 +750,11 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
 
           {ownerDni && showHoneyAlerts ? (
             loadingAlerts ? (
-              <div className="p-6 text-center text-xs text-slate-500">Consultando alertas Honeytoken…</div>
+              <div className="p-6 text-center text-xs text-slate-500">{t('common.loading')}</div>
             ) : honeyAlerts.length === 0 ? (
               <div className="instrument-card border-emerald-500/25 rounded-2xl p-6 text-center text-xs text-emerald-300 flex flex-col items-center gap-2">
                 <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-                ✔ 0 alertas de Honeytoken disparadas. Ningún intruso ha tocado las trampas señuelo.
+                ✔ {t('vis.tkNoHoney')}
               </div>
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
@@ -780,9 +780,9 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
                 <Lock className="w-5 h-5 text-emerald-400" />
               </div>
               <div className="space-y-1">
-                <h3 className="text-sm font-semibold text-white">Acceso restringido por privacidad</h3>
+                <h3 className="text-sm font-semibold text-white">{t('vis.tkRestT')}</h3>
                 <p className="text-xs text-slate-400 max-w-sm mx-auto leading-relaxed">
-                  Por seguridad, los reportes en la nube solo se muestran al titular de la cuenta que los generó. Inicia sesión para ver tu flota de equipos o ingresa un ID de ticket exacto arriba.
+                  {t('vis.tkRestD')}
                 </p>
               </div>
               {onRequestLogin && (
@@ -790,17 +790,15 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
                   onClick={onRequestLogin}
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#03160f] text-xs font-semibold"
                 >
-                  <LogIn className="w-3.5 h-3.5" /> Iniciar Sesión
+                  <LogIn className="w-3.5 h-3.5" /> {t('auth.loginTab')}
                 </button>
               )}
             </div>
           ) : loading ? (
-            <div className="p-6 text-center text-xs text-slate-500">Consultando tus reportes en Supabase…</div>
+            <div className="p-6 text-center text-xs text-slate-500">{t('common.loading')}</div>
           ) : processedTickets.length === 0 ? (
             <div className="instrument-card rounded-2xl p-6 text-center text-xs text-slate-400">
-              {recent.length === 0
-                ? `Aún no tienes reportes guardados con tu cuenta (${maskedDni}).`
-                : 'No hay reportes que coincidan con los filtros seleccionados.'}
+              {recent.length === 0 ? t('vis.tkEmptyNo') : t('vis.tkEmptyFl')}
             </div>
           ) : (
             <div className="space-y-4">
@@ -831,7 +829,7 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
             <div className="px-5 py-4 bg-[#0f172a] border-b border-slate-800 flex items-center justify-between">
               <div>
                 <h2 className="text-sm font-semibold text-cyan-300 flex items-center gap-1.5">
-                  <GitCompareArrows className="w-4 h-4" /> Comparativa Antes vs. Después
+                  <GitCompareArrows className="w-4 h-4" /> {t('vis.tkCmpT')}
                 </h2>
                 <p className="text-[11px] text-slate-400 mt-0.5">{comparisonResult.verdict}</p>
               </div>
@@ -847,12 +845,12 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
             <div className="p-5 overflow-y-auto space-y-4 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="bg-[#101521] border border-slate-800 rounded-xl p-3">
-                  <span className="text-[10px] uppercase text-slate-400 block">Antes</span>
+                  <span className="text-[10px] uppercase text-slate-400 block">{t('vis.tkBefore')}</span>
                   <p className="font-mono font-bold text-white truncate">{comparisonResult.before.id_ticket}</p>
                   <p className="text-lg font-mono font-bold text-amber-300 mt-1">{comparisonResult.scoreBefore}/100</p>
                 </div>
                 <div className="bg-[#101521] border border-slate-800 rounded-xl p-3 flex flex-col justify-center items-center">
-                  <span className="text-[10px] uppercase text-slate-400">Delta de Salud</span>
+                  <span className="text-[10px] uppercase text-slate-400">{t('vis.tkDeltaH')}</span>
                   <span
                     className={`text-2xl font-mono font-bold mt-1 ${
                       comparisonResult.healthDelta > 0
@@ -862,11 +860,11 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
                         : 'text-slate-300'
                     }`}
                   >
-                    {comparisonResult.healthDelta > 0 ? `+${comparisonResult.healthDelta}` : comparisonResult.healthDelta} pts
+                    {comparisonResult.healthDelta > 0 ? `+${comparisonResult.healthDelta}` : comparisonResult.healthDelta}
                   </span>
                 </div>
                 <div className="bg-[#101521] border border-slate-800 rounded-xl p-3">
-                  <span className="text-[10px] uppercase text-slate-400 block">Después</span>
+                  <span className="text-[10px] uppercase text-slate-400 block">{t('vis.tkAfter')}</span>
                   <p className="font-mono font-bold text-white truncate">{comparisonResult.after.id_ticket}</p>
                   <p className="text-lg font-mono font-bold text-emerald-400 mt-1">{comparisonResult.scoreAfter}/100</p>
                 </div>
@@ -874,7 +872,7 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
 
               {comparisonResult.specChanges.length > 0 && (
                 <div className="bg-[#101521] border border-slate-800 rounded-xl p-3.5 space-y-2">
-                  <h3 className="text-[11px] font-semibold uppercase text-cyan-300">Cambios de Hardware</h3>
+                  <h3 className="text-[11px] font-semibold uppercase text-cyan-300">HW</h3>
                   {comparisonResult.specChanges.map((ch) => (
                     <div key={ch.label} className="text-[11px] text-slate-300 border-t border-slate-800/80 pt-1.5">
                       <strong className="text-white">{ch.label}:</strong>{' '}
@@ -888,10 +886,10 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="bg-emerald-500/[0.06] border border-emerald-500/25 rounded-xl p-3.5 space-y-1.5">
                   <h3 className="text-[11px] font-semibold uppercase text-emerald-300">
-                    Alertas Resueltas ({comparisonResult.resolvedErrors.length})
+                    {t('vis.tkRes', { n: comparisonResult.resolvedErrors.length })}
                   </h3>
                   {comparisonResult.resolvedErrors.length === 0 ? (
-                    <p className="text-[11px] text-slate-400">Ninguna alerta cerrada entre ambos tickets.</p>
+                    <p className="text-[11px] text-slate-400">{t('vis.tkNoRes')}</p>
                   ) : (
                     comparisonResult.resolvedErrors.map((e, i) => (
                       <p key={i} className="text-[11px] text-emerald-200">✓ {e}</p>
@@ -900,10 +898,10 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
                 </div>
                 <div className="bg-rose-500/[0.06] border border-rose-500/25 rounded-xl p-3.5 space-y-1.5">
                   <h3 className="text-[11px] font-semibold uppercase text-rose-300">
-                    Alertas Nuevas ({comparisonResult.newErrors.length})
+                    {t('vis.tkAdd', { n: comparisonResult.newErrors.length })}
                   </h3>
                   {comparisonResult.newErrors.length === 0 ? (
-                    <p className="text-[11px] text-slate-400">Sin nuevas alertas detectadas.</p>
+                    <p className="text-[11px] text-slate-400">{t('vis.tkNoAdd')}</p>
                   ) : (
                     comparisonResult.newErrors.map((e, i) => (
                       <p key={i} className="text-[11px] text-rose-200">⚠ {e}</p>
@@ -919,7 +917,7 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
                 onClick={() => setShowCompareModal(false)}
                 className="px-4 py-2 rounded-lg text-xs font-medium text-slate-200 bg-slate-800 hover:bg-slate-700"
               >
-                Cerrar
+                {t('common.close')}
               </button>
             </div>
           </div>

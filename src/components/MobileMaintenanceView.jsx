@@ -9,6 +9,7 @@ import {
   AppWindow, RefreshCw, AlertTriangle, CheckCircle2, FolderSearch,
   Lock, Zap, MemoryStick, ExternalLink, X, Clock, Flame,
 } from 'lucide-react';
+import { useI18n } from '../i18n/context';
 
 const Maintenance = registerPlugin('Maintenance');
 
@@ -30,6 +31,7 @@ function formatDateShort(ts) {
 }
 
 export default function MobileMaintenanceView({ deviceInfo }) {
+  const { t } = useI18n();
   const isNative = useMemo(() => {
     try {
       return Capacitor.isNativePlatform();
@@ -337,13 +339,13 @@ export default function MobileMaintenanceView({ deviceInfo }) {
             </div>
             <div className="min-w-0">
               <span className="text-[10px] uppercase tracking-widest text-cyan-400 font-semibold">
-                Control Térmico &amp; Mantenimiento Real
+                {t('mb.mtEye')}
               </span>
               <h2 className="text-base font-bold text-white truncate">
-                Enfriamiento y Optimización Android
+                {t('mb.mtT')}
               </h2>
               <p className="text-[11px] text-slate-400 truncate">
-                Lecturas reales del sistema · Cero métricas simuladas
+                {t('mb.mtSub')}
               </p>
             </div>
           </div>
@@ -382,7 +384,7 @@ export default function MobileMaintenanceView({ deviceInfo }) {
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Thermometer className="w-4 h-4 text-cyan-400" />
-              <h3 className="text-sm font-semibold text-white">Monitor Térmico en Vivo (Nivel 1)</h3>
+              <h3 className="text-sm font-semibold text-white">{t('mb.mtThT')}</h3>
             </div>
             <span className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full border ${thermalColor}`}>
               Térmica: {thermal?.thermalStatus || 'Nominal'}
@@ -391,7 +393,7 @@ export default function MobileMaintenanceView({ deviceInfo }) {
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <div className="bg-[#0b0f19] border border-slate-800 rounded-xl p-2.5">
-              <span className="text-[9px] uppercase text-slate-500 block">Temperatura</span>
+              <span className="text-[9px] uppercase text-slate-500 block">{t('mb.mtTemp')}</span>
               <span
                 className={`text-base font-bold font-mono ${
                   thermal?.batteryTempC != null && thermal.batteryTempC >= 40
@@ -412,7 +414,7 @@ export default function MobileMaintenanceView({ deviceInfo }) {
               </span>
             </div>
             <div className="bg-[#0b0f19] border border-slate-800 rounded-xl p-2.5">
-              <span className="text-[9px] uppercase text-slate-500 block">RAM Libre</span>
+              <span className="text-[9px] uppercase text-slate-500 block">{t('mb.mtFreeRam')}</span>
               <span className="text-sm font-bold font-mono text-white inline-flex items-center gap-1 mt-0.5">
                 <MemoryStick className="w-3.5 h-3.5 text-emerald-400" />
                 {thermal?.ramAvailMb != null ? `${(thermal.ramAvailMb / 1024).toFixed(1)} GB` : 'N/D'}
@@ -448,7 +450,7 @@ export default function MobileMaintenanceView({ deviceInfo }) {
               className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-600 to-emerald-600 hover:from-cyan-500 hover:to-emerald-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-40"
             >
               <Snowflake className="w-4 h-4" />
-              Iniciar Sesión de Enfriamiento Guiado (60 s)
+              {t('mb.mtStartCool')}
             </button>
           ) : (
             <div className="bg-cyan-500/10 border border-cyan-500/30 rounded-xl p-3.5 space-y-2">
@@ -494,14 +496,14 @@ export default function MobileMaintenanceView({ deviceInfo }) {
               disabled={!isNative}
               className="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center justify-center gap-2 transition-colors disabled:opacity-40"
             >
-              <Settings className="w-3.5 h-3.5 text-amber-400" /> Ajustes de Batería
+              <Settings className="w-3.5 h-3.5 text-amber-400" /> {t('mb.mtBatSet')}
             </button>
             <button
               onClick={handleOpenSystemStorage}
               disabled={!isNative}
               className="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center justify-center gap-2 transition-colors disabled:opacity-40"
             >
-              <HardDrive className="w-3.5 h-3.5 text-cyan-400" /> Caché del Sistema Android
+              <HardDrive className="w-3.5 h-3.5 text-cyan-400" /> {t('mb.mtSysCache')}
             </button>
           </div>
         </div>
@@ -525,7 +527,7 @@ export default function MobileMaintenanceView({ deviceInfo }) {
               className="flex-1 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-40"
             >
               <Trash2 className="w-3.5 h-3.5 text-emerald-400" />
-              {cacheClearing ? 'Limpiando…' : 'Limpiar Caché Interna de IndiServ'}
+              {cacheClearing ? t('mb.mtCleaning') : t('mb.mtClean')}
             </button>
           </div>
 
@@ -610,7 +612,7 @@ export default function MobileMaintenanceView({ deviceInfo }) {
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <FolderSearch className="w-4 h-4 text-amber-400" />
-              <h3 className="text-sm font-semibold text-white">Escáner de Descargas &amp; APKs (Nivel 2)</h3>
+              <h3 className="text-sm font-semibold text-white">{t('mb.mtDlT')}</h3>
             </div>
             <span
               className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
@@ -672,7 +674,7 @@ export default function MobileMaintenanceView({ deviceInfo }) {
                   className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50"
                 >
                   <FolderSearch className={`w-3.5 h-3.5 ${scanningFiles ? 'animate-pulse' : ''}`} />
-                  {scanningFiles ? 'Escaneando…' : 'Escanear Descargas'}
+                  {scanningFiles ? t('mb.mtScanning') : t('mb.mtScan')}
                 </button>
               </div>
 
@@ -750,7 +752,7 @@ export default function MobileMaintenanceView({ deviceInfo }) {
                           className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-40"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                          {deletingFiles ? 'Eliminando…' : 'Eliminar Seleccionados'}
+                          {deletingFiles ? t('mb.mtCleaning') : t('mb.mtDelSel')}
                         </button>
                       </div>
                     </>
@@ -770,7 +772,7 @@ export default function MobileMaintenanceView({ deviceInfo }) {
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2 text-rose-400">
                 <AlertTriangle className="w-5 h-5" />
-                <h3 className="text-sm font-bold text-white">Confirmar Eliminación</h3>
+                <h3 className="text-sm font-bold text-white">{t('mb.mtConfT')}</h3>
               </div>
               <button
                 onClick={() => setShowConfirmDelete(false)}
@@ -791,13 +793,13 @@ export default function MobileMaintenanceView({ deviceInfo }) {
                 onClick={() => setShowConfirmDelete(false)}
                 className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium"
               >
-                Cancelar
+                {t('common.cancel')}
               </button>
               <button
                 onClick={handleConfirmDelete}
                 className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold"
               >
-                Sí, Eliminar
+                {t('mb.mtConfY')}
               </button>
             </div>
           </div>

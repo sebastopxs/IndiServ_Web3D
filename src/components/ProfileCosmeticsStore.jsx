@@ -28,13 +28,14 @@ import {
   formatPricePen,
   getThemeStyle,
 } from '../utils/cosmetics';
+import { useI18n } from '../i18n/context';
 
 const STORE_CATEGORIES = [
-  { id: 'frame', label: 'Accesorios Foto', field: 'equipped_frame' },
-  { id: 'overlay', label: 'Accesorios Banner', field: 'equipped_overlay' },
-  { id: 'theme', label: 'Temas', field: 'equipped_theme' },
-  { id: 'badge', label: 'Insignias', field: 'equipped_badge' },
-  { id: 'pro_pass', label: 'Pro Pass', field: null },
+  { id: 'frame', labelKey: 'acc.catFrames', field: 'equipped_frame' },
+  { id: 'overlay', labelKey: 'acc.catOverlays', field: 'equipped_overlay' },
+  { id: 'theme', labelKey: 'acc.catThemes', field: 'equipped_theme' },
+  { id: 'badge', labelKey: 'acc.catBadges', field: 'equipped_badge' },
+  { id: 'pro_pass', labelKey: 'acc.planPro', field: null },
 ];
 
 export default function ProfileCosmeticsStore({
@@ -44,6 +45,7 @@ export default function ProfileCosmeticsStore({
   onPreviewChange,
   onOpenPublicCard,
 }) {
+  const { t } = useI18n();
   const [activeSubTab, setActiveSubTab] = useState('profile'); // 'profile' | 'store' | 'voucher'
   const [storeCategory, setStoreCategory] = useState('frame');
 
@@ -450,7 +452,7 @@ export default function ProfileCosmeticsStore({
                 : 'text-slate-400 hover:text-slate-200 border border-transparent'
             }`}
           >
-            <UserPen className="w-3.5 h-3.5" /> Perfil Vivo
+            <UserPen className="w-3.5 h-3.5" /> {t('acc.editLive')}
           </button>
           <button
             type="button"
@@ -461,7 +463,7 @@ export default function ProfileCosmeticsStore({
                 : 'text-slate-400 hover:text-slate-200 border border-transparent'
             }`}
           >
-            <Store className="w-3.5 h-3.5" /> Tienda & Vestidor
+            <Store className="w-3.5 h-3.5" /> {t('acc.custStore')}
           </button>
           <button
             type="button"
@@ -475,7 +477,7 @@ export default function ProfileCosmeticsStore({
                 : 'text-slate-400 hover:text-slate-200 border border-transparent'
             }`}
           >
-            <TicketIcon className="w-3.5 h-3.5" /> Canjear Código
+            <TicketIcon className="w-3.5 h-3.5" /> {t('acc.redeemBtn')}
           </button>
         </div>
 
@@ -485,7 +487,7 @@ export default function ProfileCosmeticsStore({
             onClick={() => applyPreview(null)}
             className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-violet-500/20 text-violet-200 border border-violet-400/40 hover:bg-violet-500/30"
           >
-            Salir de vista previa
+            {t('acc.clearPrev')}
           </button>
         )}
       </div>
@@ -495,19 +497,19 @@ export default function ProfileCosmeticsStore({
         <form onSubmit={handleSaveLivingProfile} className="p-5 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block space-y-1">
-              <span className="text-[11px] font-semibold text-slate-300">Nombre / Alias de Operador</span>
+              <span className="text-[11px] font-semibold text-slate-300">{t('acc.aliasLbl')}</span>
               <input
                 type="text"
                 maxLength={40}
                 value={nickname}
                 onChange={(e) => setNickname(e.target.value)}
-                placeholder="Tu alias público"
+                placeholder={t('acc.operator')}
                 className="w-full bg-[#0f172a] border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white outline-none"
               />
             </label>
 
             <div className="space-y-1">
-              <span className="text-[11px] font-semibold text-slate-300 block">Estado en vivo</span>
+              <span className="text-[11px] font-semibold text-slate-300 block">{t('acc.statusLbl')}</span>
               <div className="flex flex-wrap gap-1.5">
                 {OPERATOR_STATUSES.map((st) => {
                   const selected = operatorStatus === st.id;
@@ -533,7 +535,7 @@ export default function ProfileCosmeticsStore({
 
           <label className="block space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-slate-300">Biografía / Especialidad</span>
+              <span className="text-[11px] font-semibold text-slate-300">{t('acc.bioLbl')}</span>
               <span className="text-[10px] font-mono text-slate-500">{bio.length}/160</span>
             </div>
             <textarea
@@ -541,7 +543,7 @@ export default function ProfileCosmeticsStore({
               maxLength={160}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              placeholder="Ej. Técnico en hardware y optimización de sistemas · Lima, PE"
+              placeholder={t('acc.bioPh')}
               className="w-full bg-[#0f172a] border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white outline-none resize-none"
             />
           </label>
@@ -550,9 +552,9 @@ export default function ProfileCosmeticsStore({
           <div className="bg-[#101521] border border-slate-800 rounded-xl p-3.5 space-y-3">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <h3 className="text-xs font-semibold text-white">Tarjeta Pública de Operador (Opt-in)</h3>
+                <h3 className="text-xs font-semibold text-white">{t('acc.pubCardT')}</h3>
                 <p className="text-[11px] text-slate-400">
-                  Muestra solo tu portada, avatar, cosméticos, estado y bio. Nunca expone DNI, correo ni tickets.
+                  {t('acc.pubCardD')}
                 </p>
               </div>
               <button
@@ -575,7 +577,7 @@ export default function ProfileCosmeticsStore({
             {publicEnabled && (
               <div className="space-y-2 pt-1 border-t border-slate-800/80">
                 <label className="block space-y-1">
-                  <span className="text-[11px] font-semibold text-slate-300">Slug público (?operador=tu-alias)</span>
+                  <span className="text-[11px] font-semibold text-slate-300">{t('acc.slugLbl')}</span>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-mono text-slate-500">@</span>
                     <input
@@ -599,7 +601,7 @@ export default function ProfileCosmeticsStore({
                       className="px-2.5 py-1.5 rounded-lg bg-[#161f32] hover:bg-slate-800 border border-slate-700 text-[11px] text-cyan-200 font-medium inline-flex items-center gap-1.5"
                     >
                       {copiedSlug ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                      {copiedSlug ? 'Enlace copiado' : 'Copiar enlace público'}
+                      {copiedSlug ? t('acc.linkCopied') : t('acc.copyLink')}
                     </button>
                     {onOpenPublicCard && (
                       <button
@@ -607,7 +609,7 @@ export default function ProfileCosmeticsStore({
                         onClick={() => onOpenPublicCard(user.public_slug)}
                         className="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-[11px] text-emerald-200 font-medium inline-flex items-center gap-1.5"
                       >
-                        <ExternalLink className="w-3.5 h-3.5" /> Ver mi tarjeta
+                        <ExternalLink className="w-3.5 h-3.5" /> {t('acc.viewCard')}
                       </button>
                     )}
                   </div>
@@ -621,7 +623,7 @@ export default function ProfileCosmeticsStore({
             disabled={saveBusy}
             className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#03160f] font-semibold text-xs disabled:opacity-50"
           >
-            {saveBusy ? 'Guardando cambios…' : 'Guardar Perfil Vivo'}
+            {saveBusy ? t('win.saving') : t('acc.saveLive')}
           </button>
 
           {saveMsg.text && (
@@ -650,15 +652,15 @@ export default function ProfileCosmeticsStore({
             <div className="space-y-0.5">
               <p className="text-xs font-semibold text-white flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                Personalización Premium de Perfil
+                {t('acc.storeTitle', { count: catalog.length })}
               </p>
               <p className="text-[11px] text-slate-400">
-                100% visual para tu perfil y tarjeta. Sin puntos gratuitos ni pay-to-win: desbloqueo mediante pago verificado o voucher único.
+                {t('acc.storeSub')}
               </p>
             </div>
             {user?.plan_tier === 'pro' && (
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-200 border border-amber-400/40 shrink-0">
-                <Crown className="w-3.5 h-3.5" /> Plan Pro Activo
+                <Crown className="w-3.5 h-3.5" /> {t('acc.planPro')}
               </span>
             )}
           </div>
@@ -710,16 +712,16 @@ export default function ProfileCosmeticsStore({
                     : 'bg-[#0f172a] text-slate-400 border-slate-800 hover:text-slate-200'
                 }`}
               >
-                {cat.label}
+                {t(cat.labelKey)}
               </button>
             ))}
           </div>
 
           {storeLoading && catalog.length === 0 ? (
-            <p className="text-xs text-slate-400 text-center py-6">Cargando catálogo de cosméticos…</p>
+            <p className="text-xs text-slate-400 text-center py-6">{t('common.loading')}</p>
           ) : filteredItems.length === 0 ? (
             <p className="text-xs text-slate-400 text-center py-6">
-              No hay elementos disponibles en esta categoría.
+              {t('acc.noItems')}
             </p>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -764,7 +766,7 @@ export default function ProfileCosmeticsStore({
 
                     <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
                       <span className="text-xs font-mono font-semibold text-amber-300">
-                        {isOwned ? (isFree ? 'Incluido' : 'Desbloqueado') : formatPricePen(item.price_cents, item.currency)}
+                        {isOwned ? (isFree ? t('acc.incB') : t('acc.unlockedB')) : formatPricePen(item.price_cents, item.currency)}
                       </span>
 
                       <div className="flex items-center gap-1.5">
@@ -777,16 +779,16 @@ export default function ProfileCosmeticsStore({
                               )
                             }
                             className="px-2 py-1 rounded-lg bg-[#172033] hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] inline-flex items-center gap-1"
-                            title="Vista previa en tu tarjeta"
+                            title={t('acc.tryBtn')}
                           >
-                            <Eye className="w-3 h-3" /> {isPreviewing ? 'Quitar' : 'Probar'}
+                            <Eye className="w-3 h-3" /> {isPreviewing ? t('acc.untryBtn') : t('acc.tryBtn')}
                           </button>
                         )}
 
                         {item.category === 'pro_pass' ? (
                           isOwned ? (
                             <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 text-[11px] font-semibold">
-                              Activo
+                              {t('win.active')}
                             </span>
                           ) : (
                             <button
@@ -795,7 +797,7 @@ export default function ProfileCosmeticsStore({
                               onClick={() => handleBuyItem(item)}
                               className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#1c1303] text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-50"
                             >
-                              <CreditCard className="w-3 h-3" /> {buyBusyId === item.item_id ? 'Abriendo…' : 'Comprar'}
+                              <CreditCard className="w-3 h-3" /> {buyBusyId === item.item_id ? t('acc.openBtn') : t('acc.buyBtn')}
                             </button>
                           )
                         ) : isOwned ? (
@@ -809,7 +811,7 @@ export default function ProfileCosmeticsStore({
                                 : 'bg-emerald-500 hover:bg-emerald-400 text-[#03160f]'
                             }`}
                           >
-                            {isEquipped ? 'Equipado' : equipBusyId === item.item_id ? '…' : 'Equipar'}
+                            {isEquipped ? t('win.active') : equipBusyId === item.item_id ? '…' : t('win.apply')}
                           </button>
                         ) : (
                           <button
@@ -818,7 +820,7 @@ export default function ProfileCosmeticsStore({
                             onClick={() => handleBuyItem(item)}
                             className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#1c1303] text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-50"
                           >
-                            <CreditCard className="w-3 h-3" /> {buyBusyId === item.item_id ? 'Abriendo…' : 'Comprar'}
+                            <CreditCard className="w-3 h-3" /> {buyBusyId === item.item_id ? t('acc.openBtn') : t('acc.buyBtn')}
                           </button>
                         )}
                       </div>
@@ -853,9 +855,9 @@ export default function ProfileCosmeticsStore({
         <div className="p-5 space-y-4">
           <form onSubmit={handleRedeemVoucher} className="space-y-3">
             <div>
-              <h3 className="text-xs font-semibold text-white">Canjear Código de Compra o Voucher</h3>
+              <h3 className="text-xs font-semibold text-white">{t('acc.voucherT')}</h3>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                Si compraste un cosmético o el Pro Specialist Pass mediante pago directo (Yape/Plin/Culqi/Stripe), ingresa tu código único de activación.
+                {t('acc.voucherD')}
               </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-2">
@@ -871,7 +873,7 @@ export default function ProfileCosmeticsStore({
                 disabled={voucherBusy}
                 className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#03160f] font-semibold text-xs shrink-0 disabled:opacity-50"
               >
-                {voucherBusy ? 'Validando…' : 'Canjear Código'}
+                {voucherBusy ? t('acc.validating') : t('acc.redeemBtn')}
               </button>
             </div>
           </form>
