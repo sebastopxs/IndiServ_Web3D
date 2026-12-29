@@ -233,5 +233,12 @@
   "mobile.ticketsTitle": "내 티켓",
   "mobile.accountTitle": "계정 및 보안",
   "mobile.viewerSubtitle": "3D 트윈 · 텔레메트리",
-  "mobile.pdfBtn": "PDF 보고서"
+  "mobile.pdfBtn": "PDF 보고서",
+  "settings.generalTitle": "일반 설정",
+  "settings.generalSub": "인터페이스 언어 및 화면 테마.",
+  "settings.appearance": "화면",
+  "settings.appearanceSub": "다크 모드와 라이트 모드를 즉시 전환합니다.",
+  "settings.darkMode": "다크 모드",
+  "settings.lightMode": "라이트 모드",
+  "settings.changeLangBtn": "언어 변경"
 }

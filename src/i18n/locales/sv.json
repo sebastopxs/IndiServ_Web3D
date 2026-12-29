@@ -233,5 +233,12 @@
   "mobile.ticketsTitle": "Mina Tickets",
   "mobile.accountTitle": "Konto & Säkerhet",
   "mobile.viewerSubtitle": "3D Digital Tvilling · Telemetri",
-  "mobile.pdfBtn": "PDF-rapport"
+  "mobile.pdfBtn": "PDF-rapport",
+  "settings.generalTitle": "Allmänna inställningar",
+  "settings.generalSub": "Gränssnittsspråk och utseende.",
+  "settings.appearance": "Utseende",
+  "settings.appearanceSub": "Växla direkt mellan mörkt och ljust läge.",
+  "settings.darkMode": "Mörkt läge",
+  "settings.lightMode": "Ljust läge",
+  "settings.changeLangBtn": "Byt språk"
 }

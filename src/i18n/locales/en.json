@@ -233,5 +233,12 @@
   "mobile.ticketsTitle": "My Private Tickets",
   "mobile.accountTitle": "My Account & Security",
   "mobile.viewerSubtitle": "3D Digital Twin · Telemetry",
-  "mobile.pdfBtn": "PDF Report"
+  "mobile.pdfBtn": "PDF Report",
+  "settings.generalTitle": "General Settings",
+  "settings.generalSub": "Interface language and visual appearance.",
+  "settings.appearance": "Appearance",
+  "settings.appearanceSub": "Switch live between dark and light mode.",
+  "settings.darkMode": "Dark Mode",
+  "settings.lightMode": "Light Mode",
+  "settings.changeLangBtn": "Change language"
 }

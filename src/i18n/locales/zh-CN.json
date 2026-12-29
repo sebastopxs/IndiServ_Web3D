@@ -233,5 +233,12 @@
   "mobile.ticketsTitle": "我的工单",
   "mobile.accountTitle": "账户与安全",
   "mobile.viewerSubtitle": "3D 数字孪生 · 遥测",
-  "mobile.pdfBtn": "PDF 报告"
+  "mobile.pdfBtn": "PDF 报告",
+  "settings.generalTitle": "通用设置",
+  "settings.generalSub": "界面语言与外观主题。",
+  "settings.appearance": "外观",
+  "settings.appearanceSub": "实时切换深色与浅色模式。",
+  "settings.darkMode": "深色模式",
+  "settings.lightMode": "浅色模式",
+  "settings.changeLangBtn": "切换语言"
 }

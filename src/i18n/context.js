@@ -3,6 +3,7 @@ import esDict from "./locales/es.json";
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "./meta";
 
 export const STORAGE_KEY = "indiserv_lang";
+export const COLOR_MODE_KEY = "indiserv_color_mode";
 
 export const LOADERS = {
   es: () => Promise.resolve({ default: esDict }),
@@ -44,9 +45,11 @@ export function formatParams(str, params) {
 export const I18nContext = createContext({
   locale: DEFAULT_LOCALE,
   dir: "ltr",
+  colorMode: "dark",
   locales: SUPPORTED_LOCALES,
   localeMeta: SUPPORTED_LOCALES[0],
   setLocale: () => {},
+  setColorMode: () => {},
   t: (key, params) => formatParams(esDict[key] || key, params),
 });
 

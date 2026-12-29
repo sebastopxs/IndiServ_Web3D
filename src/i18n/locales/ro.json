@@ -233,5 +233,12 @@
   "mobile.ticketsTitle": "Tichetele Mele",
   "mobile.accountTitle": "Cont și Securitate",
   "mobile.viewerSubtitle": "Geamăn Digital 3D · Telemetrie",
-  "mobile.pdfBtn": "Raport PDF"
+  "mobile.pdfBtn": "Raport PDF",
+  "settings.generalTitle": "Setări generale",
+  "settings.generalSub": "Limba interfeței și aspectul vizual.",
+  "settings.appearance": "Aspect",
+  "settings.appearanceSub": "Comută live între modul întunecat și cel luminos.",
+  "settings.darkMode": "Mod întunecat",
+  "settings.lightMode": "Mod luminos",
+  "settings.changeLangBtn": "Schimbă limba"
 }

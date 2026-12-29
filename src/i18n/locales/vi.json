@@ -233,5 +233,12 @@
   "mobile.ticketsTitle": "Phiếu của tôi",
   "mobile.accountTitle": "Tài khoản & bảo mật",
   "mobile.viewerSubtitle": "Bản sao 3D · Giám sát",
-  "mobile.pdfBtn": "Báo cáo PDF"
+  "mobile.pdfBtn": "Báo cáo PDF",
+  "settings.generalTitle": "Cài đặt chung",
+  "settings.generalSub": "Ngôn ngữ giao diện và chế độ hiển thị.",
+  "settings.appearance": "Giao diện",
+  "settings.appearanceSub": "Chuyển trực tiếp giữa chế độ tối và sáng.",
+  "settings.darkMode": "Chế độ tối",
+  "settings.lightMode": "Chế độ sáng",
+  "settings.changeLangBtn": "Đổi ngôn ngữ"
 }

@@ -233,5 +233,12 @@
   "mobile.ticketsTitle": "Мои тикеты",
   "mobile.accountTitle": "Аккаунт и защита",
   "mobile.viewerSubtitle": "3D-двойник · Телеметрия",
-  "mobile.pdfBtn": "PDF-отчёт"
+  "mobile.pdfBtn": "PDF-отчёт",
+  "settings.generalTitle": "Общие настройки",
+  "settings.generalSub": "Язык интерфейса и внешний вид.",
+  "settings.appearance": "Оформление",
+  "settings.appearanceSub": "Переключайтесь между тёмной и светлой темой.",
+  "settings.darkMode": "Тёмный режим",
+  "settings.lightMode": "Светлый режим",
+  "settings.changeLangBtn": "Сменить язык"
 }

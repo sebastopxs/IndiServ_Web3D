@@ -233,5 +233,12 @@
   "mobile.ticketsTitle": "マイチケット",
   "mobile.accountTitle": "アカウントとセキュリティ",
   "mobile.viewerSubtitle": "3D ツイン · テレメトリ",
-  "mobile.pdfBtn": "PDF レポート"
+  "mobile.pdfBtn": "PDF レポート",
+  "settings.generalTitle": "一般設定",
+  "settings.generalSub": "表示言語と外観テーマ。",
+  "settings.appearance": "外観",
+  "settings.appearanceSub": "ダークモードとライトモードを切り替えます。",
+  "settings.darkMode": "ダークモード",
+  "settings.lightMode": "ライトモード",
+  "settings.changeLangBtn": "言語を変更"
 }

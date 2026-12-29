@@ -39,7 +39,6 @@ import {
   authenticateBiometricLogin,
   disableBiometricLogin,
 } from '../utils/biometric';
-import LanguageSelector from '../i18n/LanguageSelector';
 
 function GoogleIconSvg() {
   return (
@@ -819,12 +818,9 @@ export default function MobileAuthView({ onAuthenticated, onGuestDemo, initialNo
                 IndiServ Analytica
               </span>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
-                Android · Cloud BaaS
-              </span>
-              <LanguageSelector compact />
-            </div>
+            <span className="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+              Android · Cloud BaaS
+            </span>
           </div>
           <h1 className="text-lg font-semibold text-white">
             {mode === 'login'

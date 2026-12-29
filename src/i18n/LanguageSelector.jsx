@@ -2,7 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Globe, Check, Search, X } from "lucide-react";
 import { useI18n } from "./context";
 
-export default function LanguageSelector({ compact = false, iconOnly = false, externalOpen = false, onExternalClose }) {
+export default function LanguageSelector({
+  compact = false,
+  iconOnly = false,
+  labelText = "",
+  externalOpen = false,
+  onExternalClose,
+}) {
   const { locale, localeMeta, locales, setLocale, t } = useI18n();
   const [internalOpen, setInternalOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -53,26 +59,30 @@ export default function LanguageSelector({ compact = false, iconOnly = false, ex
               : "inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-[var(--card,#141b2a)] hover:bg-[var(--card-alt,#1b2433)] border border-[var(--border-strong,rgba(255,255,255,0.14))] text-[11.5px] font-semibold text-[var(--text,#f1f5f9)] cursor-pointer shrink-0"
           }
         >
-          <Globe className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-          {!iconOnly && <span className="uppercase">{localeMeta.code}</span>}
+          <Globe className="w-3.5 h-3.5 text-[var(--accent,#22d3ee)] shrink-0" />
+          {!iconOnly && (
+            <span>
+              {labelText || `${localeMeta.flag} ${localeMeta.native}`}
+            </span>
+          )}
         </button>
       )}
 
       {open && (
         <div
-          className="fixed inset-0 z-[1100] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[1100] bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={closeModal}
         >
           <div
-            className="w-full max-w-xl rounded-2xl bg-[#101624] border border-slate-700/90 shadow-2xl overflow-hidden text-slate-100"
+            className="w-full max-w-xl rounded-2xl bg-[var(--card,#101624)] border border-[var(--border-strong,#334155)] shadow-2xl overflow-hidden text-[var(--text,#f1f5f9)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-4 py-3.5 border-b border-slate-800 flex items-center justify-between gap-3">
+            <div className="px-4 py-3.5 border-b border-[var(--border,#1e293b)] flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
-                <Globe className="w-4 h-4 text-cyan-400 shrink-0" />
+                <Globe className="w-4 h-4 text-[var(--accent,#22d3ee)] shrink-0" />
                 <div>
-                  <h3 className="text-sm font-bold leading-tight">{t("lang.selectTitle")}</h3>
-                  <p className="text-[11px] text-slate-400">
+                  <h3 className="text-sm font-bold leading-tight text-[var(--text,#f1f5f9)]">{t("lang.selectTitle")}</h3>
+                  <p className="text-[11px] text-[var(--text-sec,#94a3b8)]">
                     {t("lang.countLabel", { count: locales.length })}
                   </p>
                 </div>
@@ -80,30 +90,30 @@ export default function LanguageSelector({ compact = false, iconOnly = false, ex
               <button
                 type="button"
                 onClick={closeModal}
-                className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white cursor-pointer"
+                className="p-1.5 rounded-lg hover:bg-[var(--card-alt,#1e293b)] text-[var(--text-sec,#94a3b8)] hover:text-[var(--text,#ffffff)] cursor-pointer"
                 aria-label={t("common.close")}
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-3 border-b border-slate-800/80">
+            <div className="p-3 border-b border-[var(--border,#1e293b)]">
               <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-[var(--text-sec,#94a3b8)] absolute start-3 top-1/2 -translate-y-1/2" />
                 <input
                   autoFocus
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={t("lang.searchPlaceholder")}
-                  className="w-full bg-[#090d16] border border-slate-700 focus:border-cyan-400 rounded-xl ps-9 pe-3 py-2 text-xs text-white outline-none"
+                  className="w-full bg-[var(--surface,#090d16)] border border-[var(--border-strong,#334155)] focus:border-[var(--accent,#22d3ee)] rounded-xl ps-9 pe-3 py-2 text-xs text-[var(--text,#ffffff)] outline-none"
                 />
               </div>
             </div>
 
             <div className="max-h-[360px] overflow-y-auto p-2.5 grid grid-cols-2 sm:grid-cols-3 gap-1.5">
               {filtered.length === 0 ? (
-                <div className="col-span-full py-8 text-center text-xs text-slate-400">
+                <div className="col-span-full py-8 text-center text-xs text-[var(--text-sec,#94a3b8)]">
                   {t("lang.empty")}
                 </div>
               ) : (
@@ -119,8 +129,8 @@ export default function LanguageSelector({ compact = false, iconOnly = false, ex
                       }}
                       className={`p-2.5 rounded-xl border text-start transition-colors cursor-pointer flex items-center justify-between gap-1.5 ${
                         active
-                          ? "bg-cyan-500/15 border-cyan-400/50 text-white"
-                          : "bg-[#0c1220] border-slate-800 text-slate-300 hover:border-slate-600 hover:text-white"
+                          ? "bg-[var(--accent-soft,rgba(34,211,238,0.15))] border-[var(--accent,#22d3ee)] text-[var(--text,#ffffff)]"
+                          : "bg-[var(--surface,#0c1220)] border-[var(--border,#1e293b)] text-[var(--text-sec,#cbd5e1)] hover:border-[var(--border-strong,#475569)] hover:text-[var(--text,#ffffff)]"
                       }`}
                     >
                       <div className="min-w-0">
@@ -128,12 +138,12 @@ export default function LanguageSelector({ compact = false, iconOnly = false, ex
                           <span className="me-1.5">{item.flag}</span>
                           {item.native}
                         </div>
-                        <div className="text-[10px] text-slate-400 truncate mt-0.5">
+                        <div className="text-[10px] text-[var(--text-sec,#94a3b8)] truncate mt-0.5">
                           {item.english} · {item.code}
                           {item.dir === "rtl" ? " · RTL" : ""}
                         </div>
                       </div>
-                      {active && <Check className="w-3.5 h-3.5 text-cyan-300 shrink-0" />}
+                      {active && <Check className="w-3.5 h-3.5 text-[var(--accent,#67e8f9)] shrink-0" />}
                     </button>
                   );
                 })

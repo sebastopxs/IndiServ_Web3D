@@ -233,5 +233,12 @@
   "mobile.ticketsTitle": "تذاكري الخاصة",
   "mobile.accountTitle": "الحساب والأمان",
   "mobile.viewerSubtitle": "التوأم 3D · القياس",
-  "mobile.pdfBtn": "تقرير PDF"
+  "mobile.pdfBtn": "تقرير PDF",
+  "settings.generalTitle": "الإعدادات العامة",
+  "settings.generalSub": "لغة الواجهة والمظهر البصري للتطبيق.",
+  "settings.appearance": "المظهر",
+  "settings.appearanceSub": "التبديل المباشر بين الوضع الداكن والفاتح.",
+  "settings.darkMode": "الوضع الداكن",
+  "settings.lightMode": "الوضع الفاتح",
+  "settings.changeLangBtn": "تغيير اللغة"
 }

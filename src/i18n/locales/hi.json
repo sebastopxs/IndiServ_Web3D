@@ -233,5 +233,12 @@
   "mobile.ticketsTitle": "मेरे टिकट",
   "mobile.accountTitle": "खाता और सुरक्षा",
   "mobile.viewerSubtitle": "3D डिजिटल ट्विन · टेलीमेट्री",
-  "mobile.pdfBtn": "PDF रिपोर्ट"
+  "mobile.pdfBtn": "PDF रिपोर्ट",
+  "settings.generalTitle": "सामान्य सेटिंग्स",
+  "settings.generalSub": "इंटरफ़ेस की भाषा और विज़ुअल रूप।",
+  "settings.appearance": "दिखावट",
+  "settings.appearanceSub": "डार्क और लाइट मोड के बीच तुरंत बदलें।",
+  "settings.darkMode": "डार्क मोड",
+  "settings.lightMode": "लाइट मोड",
+  "settings.changeLangBtn": "भाषा बदलें"
 }

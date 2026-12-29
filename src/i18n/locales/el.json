@@ -233,5 +233,12 @@
   "mobile.ticketsTitle": "Τα Δελτία Μου",
   "mobile.accountTitle": "Λογαριασμός & ασφάλεια",
   "mobile.viewerSubtitle": "3D Δίδυμο · Τηλεμετρία",
-  "mobile.pdfBtn": "Αναφορά PDF"
+  "mobile.pdfBtn": "Αναφορά PDF",
+  "settings.generalTitle": "Γενικές ρυθμίσεις",
+  "settings.generalSub": "Γλώσσα διεπαφής και εμφάνιση.",
+  "settings.appearance": "Εμφάνιση",
+  "settings.appearanceSub": "Εναλλαγή σε πραγματικό χρόνο μεταξύ σκούρου και φωτεινού.",
+  "settings.darkMode": "Σκούρο θέμα",
+  "settings.lightMode": "Φωτεινό θέμα",
+  "settings.changeLangBtn": "Αλλαγή γλώσσας"
 }

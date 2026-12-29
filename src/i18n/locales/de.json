@@ -233,5 +233,12 @@
   "mobile.ticketsTitle": "Meine Tickets",
   "mobile.accountTitle": "Konto & Sicherheit",
   "mobile.viewerSubtitle": "3D Digital Twin · Telemetrie",
-  "mobile.pdfBtn": "PDF-Bericht"
+  "mobile.pdfBtn": "PDF-Bericht",
+  "settings.generalTitle": "Allgemeine Einstellungen",
+  "settings.generalSub": "Sprache der Oberfläche und Erscheinungsbild.",
+  "settings.appearance": "Darstellung",
+  "settings.appearanceSub": "Live zwischen dunklem und hellem Modus wechseln.",
+  "settings.darkMode": "Dunkelmodus",
+  "settings.lightMode": "Hellmodus",
+  "settings.changeLangBtn": "Sprache ändern"
 }

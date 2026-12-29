@@ -233,5 +233,12 @@
   "mobile.ticketsTitle": "Özel Kayıtlarım",
   "mobile.accountTitle": "Hesap ve Güvenlik",
   "mobile.viewerSubtitle": "3D Dijital İkiz · Telemetri",
-  "mobile.pdfBtn": "PDF Raporu"
+  "mobile.pdfBtn": "PDF Raporu",
+  "settings.generalTitle": "Genel Ayarlar",
+  "settings.generalSub": "Arayüz dili ve görsel görünüm.",
+  "settings.appearance": "Görünüm",
+  "settings.appearanceSub": "Koyu ve açık mod arasında canlı geçiş yapın.",
+  "settings.darkMode": "Koyu Mod",
+  "settings.lightMode": "Açık Mod",
+  "settings.changeLangBtn": "Dil değiştir"
 }

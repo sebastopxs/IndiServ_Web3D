@@ -233,5 +233,12 @@
   "mobile.ticketsTitle": "Tiket Pribadi Saya",
   "mobile.accountTitle": "Akun & Keamanan",
   "mobile.viewerSubtitle": "Kembaran 3D · Telemetri",
-  "mobile.pdfBtn": "Laporan PDF"
+  "mobile.pdfBtn": "Laporan PDF",
+  "settings.generalTitle": "Pengaturan Umum",
+  "settings.generalSub": "Bahasa antarmuka dan tampilan visual.",
+  "settings.appearance": "Tampilan",
+  "settings.appearanceSub": "Beralih langsung antara mode gelap dan terang.",
+  "settings.darkMode": "Mode Gelap",
+  "settings.lightMode": "Mode Terang",
+  "settings.changeLangBtn": "Ganti bahasa"
 }

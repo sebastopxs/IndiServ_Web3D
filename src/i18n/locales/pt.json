@@ -233,5 +233,12 @@
   "mobile.ticketsTitle": "Meus Tickets Privados",
   "mobile.accountTitle": "Minha Conta e Segurança",
   "mobile.viewerSubtitle": "Gêmeo Digital 3D · Telemetria",
-  "mobile.pdfBtn": "Relatório PDF"
+  "mobile.pdfBtn": "Relatório PDF",
+  "settings.generalTitle": "Configurações Gerais",
+  "settings.generalSub": "Idioma da interface e aparência visual.",
+  "settings.appearance": "Aparência",
+  "settings.appearanceSub": "Alterne ao vivo entre modo escuro e claro.",
+  "settings.darkMode": "Modo Escuro",
+  "settings.lightMode": "Modo Claro",
+  "settings.changeLangBtn": "Mudar idioma"
 }

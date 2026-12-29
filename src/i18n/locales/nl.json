@@ -233,5 +233,12 @@
   "mobile.ticketsTitle": "Mijn Privétickets",
   "mobile.accountTitle": "Account & Beveiliging",
   "mobile.viewerSubtitle": "3D Digital Twin · Telemetrie",
-  "mobile.pdfBtn": "PDF-rapport"
+  "mobile.pdfBtn": "PDF-rapport",
+  "settings.generalTitle": "Algemene instellingen",
+  "settings.generalSub": "Interfacetaal en visuele weergave.",
+  "settings.appearance": "Weergave",
+  "settings.appearanceSub": "Wissel direct tussen donkere en lichte modus.",
+  "settings.darkMode": "Donkere modus",
+  "settings.lightMode": "Lichte modus",
+  "settings.changeLangBtn": "Taal wijzigen"
 }

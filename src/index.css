@@ -323,3 +323,147 @@ input:focus-visible {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(148, 163, 184, 0.3);
 }
+
+/* ── MODO CLARO WEB3D / ANDROID ───────────────────────────────────────────── */
+html.light-mode,
+html.light-mode body {
+  --surface-canvas: #f1f5f9;
+  --surface-rail: #e8eef5;
+  --surface-card: #ffffff;
+  --surface-elevated: #e2e8f0;
+  --border-hairline: rgba(15, 23, 42, 0.12);
+  --border-active: rgba(2, 132, 199, 0.45);
+  --card: #ffffff;
+  --card-alt: #f1f5f9;
+  --surface: #f8fafc;
+  --border: rgba(15, 23, 42, 0.1);
+  --border-strong: rgba(15, 23, 42, 0.2);
+  --text: #0f172a;
+  --text-sec: #475569;
+  --accent: #0284c7;
+  --accent-soft: rgba(2, 132, 199, 0.12);
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+html.light-mode .instrument-card,
+html.light-mode .instrument-panel {
+  background: #ffffff !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08) !important;
+}
+
+html.light-mode .bg-\[\#090c12\],
+html.light-mode .bg-zinc-950,
+html.light-mode .bg-\[\#090d16\] {
+  background-color: #f1f5f9 !important;
+}
+
+html.light-mode .bg-\[\#101521\],
+html.light-mode .bg-\[\#101624\],
+html.light-mode .bg-\[\#0f1624\],
+html.light-mode .bg-\[\#0c1220\],
+html.light-mode .bg-slate-900\/80,
+html.light-mode .bg-slate-900\/60 {
+  background-color: #ffffff !important;
+}
+
+html.light-mode .bg-slate-800,
+html.light-mode .bg-slate-800\/90,
+html.light-mode .bg-slate-800\/70,
+html.light-mode .bg-\[\#172033\],
+html.light-mode .bg-\[\#161f32\] {
+  background-color: #e2e8f0 !important;
+}
+
+html.light-mode .border-slate-800,
+html.light-mode .border-slate-800\/90,
+html.light-mode .border-slate-800\/80,
+html.light-mode .border-slate-700,
+html.light-mode .border-slate-700\/90,
+html.light-mode .border-slate-700\/70,
+html.light-mode .border-white\/\[0\.08\] {
+  border-color: rgba(15, 23, 42, 0.14) !important;
+}
+
+html.light-mode .text-white:not(.bg-sky-600):not(.bg-blue-600):not(.bg-cyan-600):not(.bg-emerald-600):not(.bg-green-600):not(.bg-violet-600):not(.bg-purple-600):not(.bg-indigo-600):not(.bg-amber-600):not(.bg-rose-600):not(.bg-rose-700\/85):not(.bg-red-600),
+html.light-mode .text-slate-100,
+html.light-mode .text-slate-200,
+html.light-mode .text-zinc-100 {
+  color: #0f172a !important;
+}
+
+html.light-mode .bg-sky-600,
+html.light-mode .bg-blue-600,
+html.light-mode .bg-cyan-600,
+html.light-mode .bg-emerald-600,
+html.light-mode .bg-green-600,
+html.light-mode .bg-violet-600,
+html.light-mode .bg-purple-600,
+html.light-mode .bg-indigo-600,
+html.light-mode .bg-amber-600,
+html.light-mode .bg-rose-600,
+html.light-mode .bg-rose-700\/85,
+html.light-mode .bg-red-600 {
+  color: #ffffff !important;
+}
+
+html.light-mode .bg-sky-600 *,
+html.light-mode .bg-blue-600 *,
+html.light-mode .bg-cyan-600 *,
+html.light-mode .bg-emerald-600 *,
+html.light-mode .bg-green-600 *,
+html.light-mode .bg-violet-600 *,
+html.light-mode .bg-purple-600 *,
+html.light-mode .bg-indigo-600 *,
+html.light-mode .bg-amber-600 *,
+html.light-mode .bg-rose-600 *,
+html.light-mode .bg-rose-700\/85 *,
+html.light-mode .bg-red-600 * {
+  color: #ffffff !important;
+}
+
+html.light-mode .text-slate-300,
+html.light-mode .text-slate-400,
+html.light-mode .text-zinc-400 {
+  color: #475569 !important;
+}
+
+html.light-mode .text-slate-500,
+html.light-mode .text-zinc-500 {
+  color: #64748b !important;
+}
+
+html.light-mode .text-cyan-200,
+html.light-mode .text-cyan-300,
+html.light-mode .text-cyan-400 {
+  color: #0369a1 !important;
+}
+
+html.light-mode .text-emerald-300,
+html.light-mode .text-emerald-400 {
+  color: #047857 !important;
+}
+
+html.light-mode .text-amber-300 {
+  color: #b45309 !important;
+}
+
+html.light-mode .text-rose-200,
+html.light-mode .text-rose-300 {
+  color: #be123c !important;
+}
+
+html.light-mode input,
+html.light-mode textarea,
+html.light-mode select {
+  color: #0f172a !important;
+}
+
+html.light-mode ::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.18);
+}
+
+html.light-mode ::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 23, 42, 0.34);
+}

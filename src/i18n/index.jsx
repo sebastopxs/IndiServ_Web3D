@@ -7,7 +7,7 @@ import {
   detectBrowserLocale,
   normalizeLocale,
 } from "./meta";
-import { I18nContext, LOADERS, STORAGE_KEY, dictCache, formatParams } from "./context";
+import { COLOR_MODE_KEY, I18nContext, LOADERS, STORAGE_KEY, dictCache, formatParams } from "./context";
 
 function readStoredLocale() {
   try {
@@ -17,10 +17,25 @@ function readStoredLocale() {
   }
 }
 
-export default function I18nProvider({ children, onLocalePersist, initialLocale = null }) {
+function readStoredColorMode() {
+  try {
+    const raw = String(localStorage.getItem(COLOR_MODE_KEY) || "").toLowerCase();
+    return raw === "light" || raw === "dark" ? raw : "dark";
+  } catch {
+    return "dark";
+  }
+}
+
+export default function I18nProvider({
+  children,
+  onLocalePersist,
+  onColorModePersist,
+  initialLocale = null,
+}) {
   const [locale, setLocaleState] = useState(
     () => normalizeLocale(initialLocale) || readStoredLocale() || detectBrowserLocale() || DEFAULT_LOCALE
   );
+  const [colorMode, setColorModeState] = useState(() => readStoredColorMode());
   const [activeDict, setActiveDict] = useState(() => dictCache.get(locale) || esDict);
   const [enFallback, setEnFallback] = useState(() => dictCache.get("en") || null);
 
@@ -37,6 +52,14 @@ export default function I18nProvider({ children, onLocalePersist, initialLocale 
       document.documentElement.dir = meta.dir || "ltr";
     }
   }, [locale]);
+
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.setAttribute("data-color-mode", colorMode);
+      document.documentElement.classList.toggle("light-mode", colorMode === "light");
+      document.documentElement.classList.toggle("dark", colorMode === "dark");
+    }
+  }, [colorMode]);
 
   useEffect(() => {
     let alive = true;
@@ -93,6 +116,26 @@ export default function I18nProvider({ children, onLocalePersist, initialLocale 
     [onLocalePersist]
   );
 
+  const setColorMode = useCallback(
+    (nextRaw) => {
+      const norm = String(nextRaw || "").toLowerCase() === "light" ? "light" : "dark";
+      setColorModeState(norm);
+      try {
+        localStorage.setItem(COLOR_MODE_KEY, norm);
+      } catch {
+        // ignore
+      }
+      if (typeof onColorModePersist === "function") {
+        try {
+          onColorModePersist(norm);
+        } catch {
+          // ignore
+        }
+      }
+    },
+    [onColorModePersist]
+  );
+
   const t = useCallback(
     (key, params) => {
       const raw =
@@ -111,12 +154,14 @@ export default function I18nProvider({ children, onLocalePersist, initialLocale 
     () => ({
       locale,
       dir: meta.dir || "ltr",
+      colorMode,
       locales: SUPPORTED_LOCALES,
       localeMeta: meta,
       setLocale,
+      setColorMode,
       t,
     }),
-    [locale, meta, setLocale, t]
+    [locale, meta, colorMode, setLocale, setColorMode, t]
   );
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

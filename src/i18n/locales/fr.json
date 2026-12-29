@@ -233,5 +233,12 @@
   "mobile.ticketsTitle": "Mes Tickets Privés",
   "mobile.accountTitle": "Compte et Sécurité",
   "mobile.viewerSubtitle": "Jumeau Numérique 3D · Télémétrie",
-  "mobile.pdfBtn": "Rapport PDF"
+  "mobile.pdfBtn": "Rapport PDF",
+  "settings.generalTitle": "Paramètres généraux",
+  "settings.generalSub": "Langue de l’interface et apparence visuelle.",
+  "settings.appearance": "Apparence",
+  "settings.appearanceSub": "Basculez en direct entre mode sombre et clair.",
+  "settings.darkMode": "Mode sombre",
+  "settings.lightMode": "Mode clair",
+  "settings.changeLangBtn": "Changer de langue"
 }

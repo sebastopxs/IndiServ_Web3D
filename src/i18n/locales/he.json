@@ -233,5 +233,12 @@
   "mobile.ticketsTitle": "הפניות שלי",
   "mobile.accountTitle": "חשבון ואבטחה",
   "mobile.viewerSubtitle": "תאום 3D · טלמטריה",
-  "mobile.pdfBtn": "דוח PDF"
+  "mobile.pdfBtn": "דוח PDF",
+  "settings.generalTitle": "הגדרות כלליות",
+  "settings.generalSub": "שפת הממשק והמראה החזותי.",
+  "settings.appearance": "מראה",
+  "settings.appearanceSub": "מעבר מיידי בין מצב כהה לבהיר.",
+  "settings.darkMode": "מצב כהה",
+  "settings.lightMode": "מצב בהיר",
+  "settings.changeLangBtn": "שנה שפה"
 }

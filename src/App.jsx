@@ -16,7 +16,6 @@ import TicketLookupBar from './components/TicketLookupBar';
 import AppUpdateModal from './components/AppUpdateModal';
 import ClientServiceReceipt from './components/ClientServiceReceipt';
 import { useI18n } from './i18n/context';
-import LanguageSelector from './i18n/LanguageSelector';
 
 const ChassisScene = lazy(() => import('./components/ChassisScene'));
 import { mapTelemetryTo3DProfile } from './utils/hardwareMapper';
@@ -738,17 +737,14 @@ export default function App() {
             <TabletNavBtn icon={Box} label={t('nav.view3d')} active={activeTab === '3d'} onClick={open3DTabSmart} />
             <TabletNavBtn icon={User} label={t('nav.accountShort')} active={activeTab === 'account'} onClick={() => navigateToTab('account')} avatarUrl={authUser?.avatar_data} />
           </div>
-          <div className="flex flex-col items-center gap-2 w-full">
-            <LanguageSelector compact iconOnly />
-            {(isNativeApp || authUser) && (
-              <TabletNavBtn
-                icon={LogOut}
-                label={t('nav.exit')}
-                active={false}
-                onClick={handleLogout}
-              />
-            )}
-          </div>
+          {(isNativeApp || authUser) && (
+            <TabletNavBtn
+              icon={LogOut}
+              label={t('nav.exit')}
+              active={false}
+              onClick={handleLogout}
+            />
+          )}
         </aside>
       )}
 
@@ -839,17 +835,16 @@ export default function App() {
                 <ArrowLeft className="w-3.5 h-3.5" /> {t('nav.back')}
               </button>
               <span className="text-xs font-semibold text-slate-200 tracking-wide truncate">{t('mobile.accountTitle')}</span>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <LanguageSelector compact />
-                {authUser ? (
-                  <button
-                    onClick={handleLogout}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-rose-300 hover:text-rose-200 bg-rose-500/10 border border-rose-500/25 px-2.5 py-1.5 rounded-lg shrink-0"
-                  >
-                    <LogOut className="w-3.5 h-3.5" /> {t('nav.exit')}
-                  </button>
-                ) : null}
-              </div>
+              {authUser ? (
+                <button
+                  onClick={handleLogout}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-rose-300 hover:text-rose-200 bg-rose-500/10 border border-rose-500/25 px-2.5 py-1.5 rounded-lg shrink-0"
+                >
+                  <LogOut className="w-3.5 h-3.5" /> {t('nav.exit')}
+                </button>
+              ) : (
+                <span className="w-16 shrink-0" />
+              )}
             </div>
           )}
           <div className="flex-1 overflow-hidden">
@@ -948,7 +943,6 @@ export default function App() {
                 <ToolbarBtn icon={Flame} label={thermalMode ? 'Térmico ON' : 'Térmico'} active={thermalMode} onClick={() => setThermalMode((v) => !v)} />
                 <ToolbarBtn icon={showCase ? EyeOff : Eye} label={showCase ? 'Sin Chasis' : 'Chasis'} onClick={() => setShowCase((v) => !v)} />
                 <div className="hidden sm:block w-px h-5 bg-white/[0.08]" />
-                <LanguageSelector compact />
                 {isLive && telemetry && (
                   <ToolbarBtn
                     icon={ReceiptText}

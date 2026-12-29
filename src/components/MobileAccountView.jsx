@@ -30,7 +30,12 @@ import {
   RefreshCw,
   BadgeCheck,
   Sparkles,
+  Settings,
+  Sun,
+  Moon,
 } from 'lucide-react';
+import { useI18n } from '../i18n/context';
+import LanguageSelector from '../i18n/LanguageSelector';
 import {
   callAuthOtp,
   getDeviceFingerprint,
@@ -765,12 +770,76 @@ export default function MobileAccountView({
     }
   };
 
+  const { t, localeMeta, locales, colorMode, setColorMode } = useI18n();
   const initials = String(user?.nickname || user?.dni || 'OP').trim().slice(0, 2).toUpperCase();
   const activeFrameId = cosmeticPreview?.equipped_frame || user?.equipped_frame || 'frame_none';
   const activeOverlayId = cosmeticPreview?.equipped_overlay || user?.equipped_overlay || 'overlay_none';
   const activeTheme = getThemeStyle(cosmeticPreview?.equipped_theme || user?.equipped_theme);
   const activeBadge = getBadgeStyle(cosmeticPreview?.equipped_badge || user?.equipped_badge);
   const activeStatus = getStatusStyle(user?.operator_status);
+
+  const generalSettingsCard = (
+    <section className="instrument-card rounded-2xl p-5 space-y-4">
+      <div className="flex items-center gap-3">
+        <div className="w-9 h-9 rounded-xl bg-cyan-500/12 border border-cyan-500/25 flex items-center justify-center shrink-0">
+          <Settings className="w-4 h-4 text-cyan-400" />
+        </div>
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold text-white">{t('settings.generalTitle')}</h2>
+          <p className="text-[11px] text-slate-400">{t('settings.generalSub')}</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="rounded-xl bg-[#101521] border border-slate-800/80 p-3.5 space-y-2.5">
+          <div className="flex items-center gap-2 text-xs font-semibold text-white">
+            <Globe className="w-3.5 h-3.5 text-cyan-400" />
+            <span>{t('lang.selectTitle')}</span>
+          </div>
+          <p className="text-[11px] text-slate-400">
+            {t('lang.countLabel', { count: locales.length })} · <strong className="text-white">{localeMeta.flag} {localeMeta.native}</strong>
+          </p>
+          <LanguageSelector labelText={t('settings.changeLangBtn')} />
+        </div>
+
+        <div className="rounded-xl bg-[#101521] border border-slate-800/80 p-3.5 space-y-2.5">
+          <div className="flex items-center gap-2 text-xs font-semibold text-white">
+            {colorMode === 'light' ? (
+              <Sun className="w-3.5 h-3.5 text-amber-400" />
+            ) : (
+              <Moon className="w-3.5 h-3.5 text-cyan-400" />
+            )}
+            <span>{t('settings.appearance')}</span>
+          </div>
+          <p className="text-[11px] text-slate-400">{t('settings.appearanceSub')}</p>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setColorMode('dark')}
+              className={`h-8 rounded-lg border text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                colorMode === 'dark'
+                  ? 'bg-emerald-500 text-[#03160f] border-emerald-400'
+                  : 'bg-[#090c12] text-slate-300 border-slate-700 hover:text-white'
+              }`}
+            >
+              <Moon className="w-3.5 h-3.5" /> {t('settings.darkMode')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setColorMode('light')}
+              className={`h-8 rounded-lg border text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                colorMode === 'light'
+                  ? 'bg-sky-600 text-white border-sky-500'
+                  : 'bg-[#090c12] text-slate-300 border-slate-700 hover:text-white'
+              }`}
+            >
+              <Sun className="w-3.5 h-3.5" /> {t('settings.lightMode')}
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
 
   return (
     <div className="h-full overflow-y-auto bg-[#090c12] px-4 py-5 pb-24 md:pb-8">
@@ -790,23 +859,26 @@ export default function MobileAccountView({
         </header>
 
         {!user ? (
-          <div className="instrument-card rounded-2xl p-6 text-center space-y-3 max-w-lg mx-auto">
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-cyan-500/12 border border-cyan-500/30 flex items-center justify-center">
-              <User className="w-7 h-7 text-cyan-400" />
+          <div className="max-w-lg mx-auto space-y-4">
+            <div className="instrument-card rounded-2xl p-6 text-center space-y-3">
+              <div className="w-14 h-14 mx-auto rounded-2xl bg-cyan-500/12 border border-cyan-500/30 flex items-center justify-center">
+                <User className="w-7 h-7 text-cyan-400" />
+              </div>
+              <h2 className="text-base font-semibold text-white">Modo Explorador sin Cuenta</h2>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                Inicia sesión con tu cuenta verificada para personalizar tu perfil vivo, gestionar cosméticos, cambiar tu contraseña con OTP o administrar tus datos personales.
+              </p>
+              {onRequestLogin && (
+                <button
+                  type="button"
+                  onClick={onRequestLogin}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#03160f] font-semibold text-xs"
+                >
+                  <LogIn className="w-4 h-4" /> Iniciar Sesión / Registrarse
+                </button>
+              )}
             </div>
-            <h2 className="text-base font-semibold text-white">Modo Explorador sin Cuenta</h2>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Inicia sesión con tu cuenta verificada para personalizar tu perfil vivo, gestionar cosméticos, cambiar tu contraseña con OTP o administrar tus datos personales.
-            </p>
-            {onRequestLogin && (
-              <button
-                type="button"
-                onClick={onRequestLogin}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#03160f] font-semibold text-xs"
-              >
-                <LogIn className="w-4 h-4" /> Iniciar Sesión / Registrarse
-              </button>
-            )}
+            {generalSettingsCard}
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -996,8 +1068,9 @@ export default function MobileAccountView({
               </div>
             </section>
 
-            {/* COLUMNA DERECHA: PERFIL VIVO, TIENDA COSMÉTICA Y SEGURIDAD */}
+            {/* COLUMNA DERECHA: CONFIGURACIÓN GENERAL, PERFIL VIVO, TIENDA COSMÉTICA Y SEGURIDAD */}
             <div className="lg:col-span-7 space-y-4">
+              {generalSettingsCard}
               <ProfileCosmeticsStore
                 user={user}
                 onUserUpdated={onUserUpdated}

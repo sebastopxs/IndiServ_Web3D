@@ -233,5 +233,12 @@
   "mobile.ticketsTitle": "Mis Tickets Privados",
   "mobile.accountTitle": "Mi Cuenta y Seguridad",
   "mobile.viewerSubtitle": "Gemelo Digital 3D · Telemetría",
-  "mobile.pdfBtn": "Reporte PDF"
+  "mobile.pdfBtn": "Reporte PDF",
+  "settings.generalTitle": "Configuración General",
+  "settings.generalSub": "Idioma de la interfaz y apariencia visual de la app.",
+  "settings.appearance": "Apariencia",
+  "settings.appearanceSub": "Cambia entre modo oscuro y modo claro en vivo.",
+  "settings.darkMode": "Modo Oscuro",
+  "settings.lightMode": "Modo Claro",
+  "settings.changeLangBtn": "Cambiar idioma"
 }

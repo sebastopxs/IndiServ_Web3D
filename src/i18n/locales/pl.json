@@ -233,5 +233,12 @@
   "mobile.ticketsTitle": "Moje Tickety",
   "mobile.accountTitle": "Konto i Bezpieczeństwo",
   "mobile.viewerSubtitle": "Bliźniak 3D · Telemetria",
-  "mobile.pdfBtn": "Raport PDF"
+  "mobile.pdfBtn": "Raport PDF",
+  "settings.generalTitle": "Ustawienia ogólne",
+  "settings.generalSub": "Język interfejsu i wygląd aplikacji.",
+  "settings.appearance": "Wygląd",
+  "settings.appearanceSub": "Przełączaj na żywo między trybem ciemnym i jasnym.",
+  "settings.darkMode": "Tryb ciemny",
+  "settings.lightMode": "Tryb jasny",
+  "settings.changeLangBtn": "Zmień język"
 }

@@ -233,5 +233,12 @@
   "mobile.ticketsTitle": "Els Meus Tiquets",
   "mobile.accountTitle": "Compte i Seguretat",
   "mobile.viewerSubtitle": "Bessó Digital 3D · Telemetria",
-  "mobile.pdfBtn": "Informe PDF"
+  "mobile.pdfBtn": "Informe PDF",
+  "settings.generalTitle": "Configuració general",
+  "settings.generalSub": "Idioma de la interfície i aparença visual.",
+  "settings.appearance": "Aparença",
+  "settings.appearanceSub": "Canvia en directe entre mode fosc i clar.",
+  "settings.darkMode": "Mode fosc",
+  "settings.lightMode": "Mode clar",
+  "settings.changeLangBtn": "Canviar idioma"
 }

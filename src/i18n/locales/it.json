@@ -233,5 +233,12 @@
   "mobile.ticketsTitle": "I Miei Ticket",
   "mobile.accountTitle": "Account e Sicurezza",
   "mobile.viewerSubtitle": "Gemello Digitale 3D · Telemetria",
-  "mobile.pdfBtn": "Report PDF"
+  "mobile.pdfBtn": "Report PDF",
+  "settings.generalTitle": "Impostazioni generali",
+  "settings.generalSub": "Lingua dell’interfaccia e aspetto visivo.",
+  "settings.appearance": "Aspetto",
+  "settings.appearanceSub": "Passa dal vivo tra modalità scura e chiara.",
+  "settings.darkMode": "Modalità scura",
+  "settings.lightMode": "Modalità chiara",
+  "settings.changeLangBtn": "Cambia lingua"
 }

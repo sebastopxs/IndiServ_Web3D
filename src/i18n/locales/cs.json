@@ -233,5 +233,12 @@
   "mobile.ticketsTitle": "Moje Tickety",
   "mobile.accountTitle": "Účet a zabezpečení",
   "mobile.viewerSubtitle": "3D Digitální dvojče · Telemetrie",
-  "mobile.pdfBtn": "PDF zpráva"
+  "mobile.pdfBtn": "PDF zpráva",
+  "settings.generalTitle": "Obecná nastavení",
+  "settings.generalSub": "Jazyk rozhraní a vzhled aplikace.",
+  "settings.appearance": "Vzhled",
+  "settings.appearanceSub": "Přepínejte živě mezi tmavým a světlým režimem.",
+  "settings.darkMode": "Tmavý režim",
+  "settings.lightMode": "Světlý režim",
+  "settings.changeLangBtn": "Změnit jazyk"
 }
