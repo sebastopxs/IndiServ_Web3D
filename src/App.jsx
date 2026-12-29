@@ -15,6 +15,8 @@ import PublicOperatorCard from './components/PublicOperatorCard';
 import TicketLookupBar from './components/TicketLookupBar';
 import AppUpdateModal from './components/AppUpdateModal';
 import ClientServiceReceipt from './components/ClientServiceReceipt';
+import { useI18n } from './i18n/context';
+import LanguageSelector from './i18n/LanguageSelector';
 
 const ChassisScene = lazy(() => import('./components/ChassisScene'));
 import { mapTelemetryTo3DProfile } from './utils/hardwareMapper';
@@ -224,6 +226,7 @@ const MemoizedChassisScene = React.memo(ChassisScene, (prevProps, nextProps) => 
 });
 
 export default function App() {
+  const { t } = useI18n();
   const isNativeApp = useMemo(() => {
     try {
       return Capacitor.isNativePlatform();
@@ -728,21 +731,24 @@ export default function App() {
                 <span className="text-[9px] font-semibold">Atrás</span>
               </button>
             )}
-            <TabletNavBtn icon={Smartphone} label="Equipo" active={activeTab === 'scanner'} onClick={() => navigateToTab('scanner')} />
-            <TabletNavBtn icon={Stethoscope} label="Diagnóst." active={activeTab === 'diagnostic'} onClick={() => navigateToTab('diagnostic')} />
-            <TabletNavBtn icon={Snowflake} label="Cuidado" active={activeTab === 'maintenance'} onClick={() => navigateToTab('maintenance')} />
-            <TabletNavBtn icon={Search} label="Tickets" active={activeTab === 'tickets'} onClick={() => navigateToTab('tickets')} />
-            <TabletNavBtn icon={Box} label="Visor 3D" active={activeTab === '3d'} onClick={open3DTabSmart} />
-            <TabletNavBtn icon={User} label="Cuenta" active={activeTab === 'account'} onClick={() => navigateToTab('account')} avatarUrl={authUser?.avatar_data} />
+            <TabletNavBtn icon={Smartphone} label={t('nav.scanner')} active={activeTab === 'scanner'} onClick={() => navigateToTab('scanner')} />
+            <TabletNavBtn icon={Stethoscope} label={t('nav.diagShort')} active={activeTab === 'diagnostic'} onClick={() => navigateToTab('diagnostic')} />
+            <TabletNavBtn icon={Snowflake} label={t('nav.careShort')} active={activeTab === 'maintenance'} onClick={() => navigateToTab('maintenance')} />
+            <TabletNavBtn icon={Search} label={t('nav.ticketsShort')} active={activeTab === 'tickets'} onClick={() => navigateToTab('tickets')} />
+            <TabletNavBtn icon={Box} label={t('nav.view3d')} active={activeTab === '3d'} onClick={open3DTabSmart} />
+            <TabletNavBtn icon={User} label={t('nav.accountShort')} active={activeTab === 'account'} onClick={() => navigateToTab('account')} avatarUrl={authUser?.avatar_data} />
           </div>
-          {(isNativeApp || authUser) && (
-            <TabletNavBtn
-              icon={LogOut}
-              label="Salir"
-              active={false}
-              onClick={handleLogout}
-            />
-          )}
+          <div className="flex flex-col items-center gap-2 w-full">
+            <LanguageSelector compact iconOnly />
+            {(isNativeApp || authUser) && (
+              <TabletNavBtn
+                icon={LogOut}
+                label={t('nav.exit')}
+                active={false}
+                onClick={handleLogout}
+              />
+            )}
+          </div>
         </aside>
       )}
 
@@ -764,9 +770,9 @@ export default function App() {
                 onClick={goBackTab}
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-300 hover:text-white bg-[#172033] border border-slate-700/70 px-3 py-1.5 rounded-lg shrink-0"
               >
-                <ArrowLeft className="w-3.5 h-3.5" /> Atrás
+                <ArrowLeft className="w-3.5 h-3.5" /> {t('nav.back')}
               </button>
-              <span className="text-xs font-semibold text-slate-200 tracking-wide truncate">Diagnóstico Experto</span>
+              <span className="text-xs font-semibold text-slate-200 tracking-wide truncate">{t('mobile.diagTitle')}</span>
               <span className="w-16 shrink-0" />
             </div>
           )}
@@ -786,9 +792,9 @@ export default function App() {
                 onClick={goBackTab}
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-300 hover:text-white bg-[#172033] border border-slate-700/70 px-3 py-1.5 rounded-lg shrink-0"
               >
-                <ArrowLeft className="w-3.5 h-3.5" /> Atrás
+                <ArrowLeft className="w-3.5 h-3.5" /> {t('nav.back')}
               </button>
-              <span className="text-xs font-semibold text-slate-200 tracking-wide truncate">Enfriamiento y Cuidado</span>
+              <span className="text-xs font-semibold text-slate-200 tracking-wide truncate">{t('mobile.maintTitle')}</span>
               <span className="w-16 shrink-0" />
             </div>
           )}
@@ -807,9 +813,9 @@ export default function App() {
                 onClick={goBackTab}
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-300 hover:text-white bg-[#172033] border border-slate-700/70 px-3 py-1.5 rounded-lg shrink-0"
               >
-                <ArrowLeft className="w-3.5 h-3.5" /> Atrás
+                <ArrowLeft className="w-3.5 h-3.5" /> {t('nav.back')}
               </button>
-              <span className="text-xs font-semibold text-slate-200 tracking-wide truncate">Mis Tickets Privados</span>
+              <span className="text-xs font-semibold text-slate-200 tracking-wide truncate">{t('mobile.ticketsTitle')}</span>
               <span className="w-16 shrink-0" />
             </div>
           )}
@@ -830,19 +836,20 @@ export default function App() {
                 onClick={goBackTab}
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-300 hover:text-white bg-[#172033] border border-slate-700/70 px-3 py-1.5 rounded-lg shrink-0"
               >
-                <ArrowLeft className="w-3.5 h-3.5" /> Atrás
+                <ArrowLeft className="w-3.5 h-3.5" /> {t('nav.back')}
               </button>
-              <span className="text-xs font-semibold text-slate-200 tracking-wide truncate">Mi Cuenta y Seguridad</span>
-              {authUser ? (
-                <button
-                  onClick={handleLogout}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-rose-300 hover:text-rose-200 bg-rose-500/10 border border-rose-500/25 px-2.5 py-1.5 rounded-lg shrink-0"
-                >
-                  <LogOut className="w-3.5 h-3.5" /> Salir
-                </button>
-              ) : (
-                <span className="w-16 shrink-0" />
-              )}
+              <span className="text-xs font-semibold text-slate-200 tracking-wide truncate">{t('mobile.accountTitle')}</span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <LanguageSelector compact />
+                {authUser ? (
+                  <button
+                    onClick={handleLogout}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-rose-300 hover:text-rose-200 bg-rose-500/10 border border-rose-500/25 px-2.5 py-1.5 rounded-lg shrink-0"
+                  >
+                    <LogOut className="w-3.5 h-3.5" /> {t('nav.exit')}
+                  </button>
+                ) : null}
+              </div>
             </div>
           )}
           <div className="flex-1 overflow-hidden">
@@ -919,17 +926,17 @@ export default function App() {
                     IndiServ <span className="font-normal text-slate-400">Analytica</span>
                   </h1>
                   <p className="text-[9px] text-slate-400 tracking-wide mt-0.5">
-                    Gemelo Digital 3D · Telemetría
+                    {t('mobile.viewerSubtitle')}
                   </p>
                 </div>
                 {isLive ? (
                   <span className="hidden sm:flex ml-2 text-[10px] text-emerald-300 font-medium bg-emerald-500/12 border border-emerald-500/30 px-2.5 py-0.5 rounded-full items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    En Línea
+                    {t('common.online')}
                   </span>
                 ) : (
                   <span className="hidden sm:inline ml-2 text-[10px] text-amber-300 font-medium bg-amber-500/12 border border-amber-500/25 px-2.5 py-0.5 rounded-full">
-                    {statusMessage || 'Offline'}
+                    {statusMessage || t('common.offline')}
                   </span>
                 )}
               </div>
@@ -941,23 +948,24 @@ export default function App() {
                 <ToolbarBtn icon={Flame} label={thermalMode ? 'Térmico ON' : 'Térmico'} active={thermalMode} onClick={() => setThermalMode((v) => !v)} />
                 <ToolbarBtn icon={showCase ? EyeOff : Eye} label={showCase ? 'Sin Chasis' : 'Chasis'} onClick={() => setShowCase((v) => !v)} />
                 <div className="hidden sm:block w-px h-5 bg-white/[0.08]" />
+                <LanguageSelector compact />
                 {isLive && telemetry && (
                   <ToolbarBtn
                     icon={ReceiptText}
-                    label="Recibo Cliente"
+                    label={t('receipt.switchToClient')}
                     onClick={() => setViewClientReceipt(true)}
                   />
                 )}
                 {authUser && pairedPcTicket && (
                   <ToolbarBtn
                     icon={QrCode}
-                    label="Comparar PC"
+                    label={t('receipt.comparePc')}
                     active
                     onClick={() => navigateToTab('tickets')}
                   />
                 )}
                 <button onClick={() => openTechnicalPdfReport(telemetry, authUser)} className="hidden sm:flex items-center gap-1.5 text-[11px] font-semibold text-[#03160f] bg-emerald-500 hover:bg-emerald-400 px-3 py-1.5 rounded-xl shadow-[0_0_16px_rgba(16,185,129,0.28)]">
-                  <FileDown className="w-3.5 h-3.5" /> Reporte PDF
+                  <FileDown className="w-3.5 h-3.5" /> {t('mobile.pdfBtn')}
                 </button>
               </div>
             </div>
@@ -991,12 +999,12 @@ export default function App() {
 
       {showAppNav && (
         <nav className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#101521] border-t border-slate-800/90 px-1 pt-1.5 safe-bottom flex items-center justify-around shadow-[0_-8px_24px_rgba(0,0,0,0.45)]">
-          <MobileNavBtn icon={Smartphone} label="Equipo" active={activeTab === 'scanner'} onClick={() => navigateToTab('scanner')} />
-          <MobileNavBtn icon={Stethoscope} label="Diagnóst." active={activeTab === 'diagnostic'} onClick={() => navigateToTab('diagnostic')} />
-          <MobileNavBtn icon={Snowflake} label="Cuidado" active={activeTab === 'maintenance'} onClick={() => navigateToTab('maintenance')} />
-          <MobileNavBtn icon={Search} label="Tickets" active={activeTab === 'tickets'} onClick={() => navigateToTab('tickets')} />
+          <MobileNavBtn icon={Smartphone} label={t('nav.scanner')} active={activeTab === 'scanner'} onClick={() => navigateToTab('scanner')} />
+          <MobileNavBtn icon={Stethoscope} label={t('nav.diagShort')} active={activeTab === 'diagnostic'} onClick={() => navigateToTab('diagnostic')} />
+          <MobileNavBtn icon={Snowflake} label={t('nav.careShort')} active={activeTab === 'maintenance'} onClick={() => navigateToTab('maintenance')} />
+          <MobileNavBtn icon={Search} label={t('nav.ticketsShort')} active={activeTab === 'tickets'} onClick={() => navigateToTab('tickets')} />
           <MobileNavBtn icon={Box} label="3D" active={activeTab === '3d'} onClick={open3DTabSmart} />
-          <MobileNavBtn icon={User} label="Cuenta" active={activeTab === 'account'} onClick={() => navigateToTab('account')} avatarUrl={authUser?.avatar_data} />
+          <MobileNavBtn icon={User} label={t('nav.accountShort')} active={activeTab === 'account'} onClick={() => navigateToTab('account')} avatarUrl={authUser?.avatar_data} />
         </nav>
       )}
       <AppUpdateModal />

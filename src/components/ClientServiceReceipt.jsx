@@ -22,6 +22,8 @@ import {
   Laptop,
   Smartphone,
 } from 'lucide-react';
+import { useI18n } from '../i18n/context';
+import LanguageSelector from '../i18n/LanguageSelector';
 
 function getHealthVerdict(score) {
   if (score >= 85) {
@@ -75,10 +77,14 @@ export default function ClientServiceReceipt({
   onOpen3D,
   onDownloadPdf,
 }) {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
 
   const score = Math.max(0, Math.min(100, Number(telemetry?.health_score ?? 100)));
   const verdict = getHealthVerdict(score);
+  const verdictTitle = score >= 85 ? t('receipt.verdictOk') : score >= 65 ? t('receipt.verdictWarn') : t('receipt.verdictErr');
+  const verdictSub = score >= 85 ? t('receipt.verdictOkSub') : score >= 65 ? t('receipt.verdictWarnSub') : t('receipt.verdictErrSub');
+  const verdictBadge = score >= 85 ? t('receipt.verdictOkBadge') : score >= 65 ? t('receipt.verdictWarnBadge') : t('receipt.verdictErrBadge');
   const deviceKind = getDeviceKind(telemetry);
   const deviceTitle = getDeviceTitle(telemetry);
   const ticketId = telemetry?.id_ticket || telemetry?.ticket_id || 'TICKET';
@@ -87,10 +93,10 @@ export default function ClientServiceReceipt({
   const batPct = specs?.bateria_energia?.salud_bateria_pct ?? null;
 
   const summaryItems = [
-    { label: 'Procesador', value: telemetry?.cpu || 'No especificado', icon: Cpu },
-    { label: 'Memoria RAM', value: telemetry?.ram || 'No especificada', icon: MemoryStick },
-    { label: 'Gráficos', value: telemetry?.gpu || 'Integrados', icon: Monitor },
-    { label: 'Almacenamiento', value: telemetry?.almacenamiento || 'No especificado', icon: HardDrive },
+    { label: t('receipt.cpu'), value: telemetry?.cpu || 'N/A', icon: Cpu },
+    { label: t('receipt.ram'), value: telemetry?.ram || 'N/A', icon: MemoryStick },
+    { label: t('receipt.gpu'), value: telemetry?.gpu || 'N/A', icon: Monitor },
+    { label: t('receipt.storage'), value: telemetry?.almacenamiento || 'N/A', icon: HardDrive },
   ];
 
   const handleCopyShareLink = async () => {
@@ -118,7 +124,7 @@ export default function ClientServiceReceipt({
             </div>
             <div>
               <p className="text-[10.5px] uppercase tracking-[0.18em] text-emerald-400 font-semibold">
-                Recibo de Servicio Técnico
+                {t('receipt.eyebrow')}
               </p>
               <h1 className="text-base sm:text-lg font-bold text-white leading-tight">
                 IndiServ Analytica
@@ -126,11 +132,14 @@ export default function ClientServiceReceipt({
             </div>
           </div>
 
-          <div className="text-right">
-            <span className="inline-block font-mono text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-700 text-cyan-300">
-              {ticketId}
-            </span>
-            <p className="text-[11px] text-slate-400 mt-1">{scanDate}</p>
+          <div className="flex items-center gap-2.5">
+            <LanguageSelector compact />
+            <div className="text-end">
+              <span className="inline-block font-mono text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-700 text-cyan-300">
+                {ticketId}
+              </span>
+              <p className="text-[11px] text-slate-400 mt-1">{scanDate}</p>
+            </div>
           </div>
         </div>
 
@@ -154,20 +163,20 @@ export default function ClientServiceReceipt({
                 ) : (
                   <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />
                 )}
-                <span>{verdict.title}</span>
+                <span>{verdictTitle}</span>
               </h2>
               <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                {verdict.subtitle}
+                {verdictSub}
               </p>
             </div>
 
             <div className={`shrink-0 rounded-2xl border px-4 py-3 text-center min-w-[126px] ${verdict.ring}`}>
-              <div className="text-[10px] font-bold tracking-wider opacity-90">SALUD GLOBAL</div>
+              <div className="text-[10px] font-bold tracking-wider opacity-90">{t('receipt.globalHealth')}</div>
               <div className="text-3xl font-extrabold font-mono leading-tight mt-0.5">
                 {score}
                 <span className="text-sm font-normal opacity-75">/100</span>
               </div>
-              <div className="text-[9.5px] font-semibold mt-0.5">{verdict.badge}</div>
+              <div className="text-[9.5px] font-semibold mt-0.5">{verdictBadge}</div>
             </div>
           </div>
 
@@ -182,7 +191,7 @@ export default function ClientServiceReceipt({
           <div className="grid sm:grid-cols-2 gap-3.5">
             <div className="rounded-2xl bg-slate-900/80 border border-slate-800 p-4 space-y-1.5">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
-                ¿Qué encontramos?
+                {t('receipt.whatWeFound')}
               </div>
               <p className="text-xs sm:text-[13px] text-slate-200 leading-relaxed whitespace-pre-line">
                 {telemetry?.diagnostico || 'Revisión preventiva completa sin incidencias críticas.'}
@@ -190,7 +199,7 @@ export default function ClientServiceReceipt({
             </div>
             <div className="rounded-2xl bg-slate-900/80 border border-slate-800 p-4 space-y-1.5">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5" /> Acción / Recomendación
+                <Sparkles className="w-3.5 h-3.5" /> {t('receipt.actionRec')}
               </div>
               <p className="text-xs sm:text-[13px] text-slate-200 leading-relaxed whitespace-pre-line">
                 {telemetry?.solucion || 'Equipo verificado y listo para uso diario normal.'}
@@ -201,7 +210,7 @@ export default function ClientServiceReceipt({
           {/* Resumen de componentes clave */}
           <div className="space-y-2.5">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Componentes verificados
+              {t('receipt.verifiedComponents')}
             </h3>
             <div className="grid sm:grid-cols-2 gap-2.5">
               {summaryItems.map((item) => {
@@ -226,9 +235,9 @@ export default function ClientServiceReceipt({
                   <div className="flex items-center gap-2.5">
                     <BatteryCharging className="w-4 h-4 text-emerald-400 shrink-0" />
                     <div>
-                      <div className="text-[10.5px] text-slate-400">Salud real de batería</div>
+                      <div className="text-[10.5px] text-slate-400">{t('battery.clientRowTitle')}</div>
                       <div className="text-xs font-medium text-slate-100">
-                        {batPct}% de capacidad útil respecto a fábrica
+                        {t('battery.clientRowSubtitle', { pct: batPct })}
                       </div>
                     </div>
                   </div>
@@ -246,7 +255,7 @@ export default function ClientServiceReceipt({
               className="flex-1 min-w-[190px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#03160f] font-bold text-xs sm:text-sm transition-colors cursor-pointer"
             >
               <Box className="w-4 h-4" />
-              Explorar Modelo 3D Interactivo
+              {t('receipt.explore3d')}
             </button>
             <button
               type="button"
@@ -254,22 +263,22 @@ export default function ClientServiceReceipt({
               className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
             >
               <FileDown className="w-4 h-4 text-cyan-300" />
-              Certificado PDF
+              {t('receipt.pdfCert')}
             </button>
             <button
               type="button"
               onClick={handleCopyShareLink}
               className="inline-flex items-center justify-center gap-2 px-3.5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-300 font-medium text-xs transition-colors cursor-pointer"
-              title="Copiar enlace de este recibo"
+              title={t('common.share')}
             >
               {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Share2 className="w-4 h-4" />}
-              {copied ? 'Copiado' : 'Compartir'}
+              {copied ? t('common.copied') : t('common.share')}
             </button>
           </div>
         </div>
 
         <p className="text-center text-[11px] text-slate-500">
-          Informe verificado por IndiServ Analytica · Puedes cambiar a la vista técnica 3D en cualquier momento.
+          {t('receipt.footer')}
         </p>
       </div>
     </div>

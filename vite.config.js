@@ -11,7 +11,7 @@ function emitVersionJsonPlugin() {
       this.emitFile({
         type: 'asset',
         fileName: 'version.json',
-        source: JSON.stringify({ buildId: BUILD_ID, version: '2.2.0' }),
+        source: JSON.stringify({ buildId: BUILD_ID, version: '2.3.0' }),
       })
     },
   }

@@ -17,6 +17,7 @@ import {
   GitCompareArrows, X, BarChart3, QrCode, Link2,
 } from 'lucide-react';
 import { compareTickets, computeFleetAnalytics } from '../utils/upgradeAndCompare';
+import { useI18n } from '../i18n/context';
 
 function parseQrOrTicketInput(rawInput) {
   const cleaned = String(rawInput || '').trim();
@@ -96,6 +97,7 @@ function getDateKey(isoDate) {
 }
 
 export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, initialPairedTicket = null }) {
+  const { t } = useI18n();
   const [query, setQuery] = useState('');
   const [filterText, setFilterText] = useState('');
   const [deviceFilter, setDeviceFilter] = useState('all'); // 'all' | 'laptop' | 'desktop' | 'phone' | 'alerts'
@@ -425,7 +427,7 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
               <p className="text-[10px] uppercase tracking-widest text-emerald-400 font-semibold">
                 Centro de Flota y Reportes · Supabase
               </p>
-              <h2 className="text-base font-semibold text-white">Consultar Ticket por ID o Gestionar Equipos</h2>
+              <h2 className="text-base font-semibold text-white">{t('tickets.title')}</h2>
             </div>
             {ownerDni && (
               <button
@@ -445,7 +447,7 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="ID de ticket o enlace QR del PC (Ej. ?ticket=...#st=...)"
+                placeholder={t('tickets.searchPlaceholder')}
                 className="w-full bg-[#101521] border border-slate-700 focus:border-emerald-400 rounded-xl pl-10 pr-3 py-2.5 text-sm text-white outline-none"
               />
             </div>
@@ -453,7 +455,7 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
               type="submit"
               className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#03160f] font-semibold text-xs shrink-0"
             >
-              Abrir 3D
+              {t('tickets.open3d')}
             </button>
             <button
               type="button"
@@ -464,7 +466,7 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
                   : 'bg-[#101521] text-cyan-300 border-slate-700 hover:border-cyan-400/50'
               }`}
             >
-              <QrCode className="w-4 h-4" /> Emparejar PC
+              <QrCode className="w-4 h-4" /> {t('tickets.pairPc')}
             </button>
           </form>
 
@@ -475,7 +477,7 @@ export default function TicketLookupBar({ user, onSelectTicket, onRequestLogin, 
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-cyan-200 flex items-center gap-1.5">
-                  <Link2 className="w-3.5 h-3.5" /> Emparejar PC → Móvil (pega enlace QR o ID del PC)
+                  <Link2 className="w-3.5 h-3.5" /> {t('tickets.pairTitle')}
                 </span>
                 <button
                   type="button"
